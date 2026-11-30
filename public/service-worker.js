@@ -1,5 +1,13 @@
-const CACHE = 'paula-frutuoso-v2';
-const ASSETS = ['/', '/manifest.json', '/icons/icon.svg'];
+const CACHE = 'paula-frutuoso-v4';
+const ASSETS = [
+  '/',
+  '/manifest.json',
+  '/icons/app-icon-192.png',
+  '/icons/app-icon-512.png',
+  '/icons/apple-touch-icon.png',
+  '/images/paula-profile.jpg',
+  '/images/roses-background.jpg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));

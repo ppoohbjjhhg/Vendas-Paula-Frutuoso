@@ -1,5 +1,4 @@
 import { database } from './database.js';
-import { escapeHTML } from './utils.js';
 
 const SESSION_KEY = 'pf_session';
 
@@ -52,25 +51,30 @@ export function logout() {
 export function loginTemplate(isSetup) {
   return `
     <main class="login-page">
-      <section class="login-card card">
+      <section class="login-card login-glass">
         <div class="login-brand">
           <img class="profile-photo" src="/images/paula-profile.jpg" alt="Foto de Paula Frutuoso" />
-          <div><strong>PAULA FRUTUOSO</strong><small>Gestão de Vendas</small></div>
+          <div><strong>PAULA FRUTUOSO</strong><small>GESTÃO DE VENDAS</small></div>
         </div>
-        <h1>${isSetup ? 'Configure seu acesso' : 'Bem-vinda, Paula!'}</h1>
-        <p>${isSetup ? 'Crie uma senha única para proteger seu ERP.' : 'Digite sua senha para continuar.'}</p>
+        <div class="login-intro">
+          <span class="login-kicker">${isSetup ? 'PRIMEIRO ACESSO' : 'BEM-VINDA DE VOLTA'}</span>
+          <h1>${isSetup ? 'Vamos preparar<br>seu espaço.' : 'Seu negócio,<br>em boas mãos.'}</h1>
+          <p>${isSetup ? 'Crie uma senha para acessar sua gestão pessoal.' : 'Entre para acompanhar suas vendas e cuidar de cada detalhe.'}</p>
+        </div>
         <form id="login-form">
           <div class="field">
-            <label for="password">Senha</label>
+            <label for="password">${isSetup ? 'Crie uma senha' : 'Senha de acesso'}</label>
             <div class="password-wrap">
-              <input id="password" class="input" type="password" autocomplete="${isSetup ? 'new-password' : 'current-password'}" minlength="${isSetup ? 8 : 1}" required />
+              <input id="password" class="input" type="password" placeholder="${isSetup ? 'Mínimo de 8 caracteres' : 'Digite sua senha'}" autocomplete="${isSetup ? 'new-password' : 'current-password'}" minlength="${isSetup ? 8 : 1}" required />
               <button type="button" id="toggle-password" aria-label="Mostrar senha"><i data-lucide="eye"></i></button>
             </div>
           </div>
-          ${isSetup ? '<div class="field"><label for="password-confirm">Confirme a senha</label><input id="password-confirm" class="input" type="password" autocomplete="new-password" minlength="8" required /></div>' : ''}
+          ${isSetup ? '<div class="field"><label for="password-confirm">Confirme sua senha</label><input id="password-confirm" class="input" type="password" placeholder="Digite novamente" autocomplete="new-password" minlength="8" required /></div>' : ''}
           <p id="login-error" class="login-error"></p>
-          <button class="btn btn-primary login-submit" type="submit">${isSetup ? 'Criar acesso seguro' : 'Entrar'} <i data-lucide="arrow-right"></i></button>
+          <button class="btn btn-primary login-submit" type="submit"><span>${isSetup ? 'Criar acesso seguro' : 'Entrar na minha conta'}</span><i data-lucide="arrow-right"></i></button>
         </form>
+        <div class="login-security"><i data-lucide="lock-keyhole"></i><span>Seu acesso é privado e protegido</span></div>
       </section>
+      <div class="login-caption">PAULA FRUTUOSO <span>•</span> ORGANIZAÇÃO COM LEVEZA</div>
     </main>`;
 }
