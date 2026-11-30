@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap');
+
+:root {
+  --white: #FFFFFF;
+  --background: #FFF9FB;
+  --pink-light: #FFF0F5;
+  --pink-soft: #F8D7E3;
+  --pink-medium: #EBA7C0;
+  --pink-primary: #D96B96;
+  --pink-dark: #BD527E;
+  --text-primary: #333333;
+  --text-secondary: #888888;
+  --success: #27AE60;
+  --warning: #E5A23C;
+  --danger: #E05252;
+  --surface: #FFFFFF;
+  --surface-muted: #FFF6F9;
+  --border: #F2E6EA;
+  --shadow: 0 8px 30px rgba(189, 82, 126, .08);
+  --sidebar-width: 252px;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: "DM Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+.material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.9; }
+.hidden { display: none !important; }

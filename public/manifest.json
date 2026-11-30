@@ -1,0 +1,13 @@
+{
+  "name": "Paula Frutuoso | Gestão de Vendas",
+  "short_name": "Paula Frutuoso",
+  "description": "ERP pessoal para gestão de vendas",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF9FB",
+  "theme_color": "#D96B96",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

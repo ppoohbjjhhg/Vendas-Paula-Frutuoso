@@ -1,0 +1,9 @@
+body.theme-soft { --pink-primary:#C98DA4; --pink-dark:#A66F83; --pink-light:#FFF5F8; --pink-medium:#DEB7C6; --pink-soft:#F4DFE7; }
+body.theme-minimal { --pink-primary:#555; --pink-dark:#222; --pink-light:#F5F5F5; --pink-medium:#CCC; --pink-soft:#EEE; --background:#FCFCFC; --border:#ECECEC; }
+body.theme-lilac { --pink-primary:#A77EB6; --pink-dark:#80618E; --pink-light:#F7F0FA; --pink-medium:#C7ADCF; --pink-soft:#E9DDEF; --background:#FCFAFD; }
+body.theme-dark {
+  --white:#17191F; --background:#111319; --surface:#17191F; --surface-muted:#20232B;
+  --text-primary:#F3F3F5; --text-secondary:#A7A8AF; --border:#2A2D36;
+  --pink-primary:#D96B96; --pink-dark:#F0A1BF; --pink-light:#30202A; --pink-medium:#A64F73;
+  --shadow:0 8px 30px rgba(0,0,0,.18);
+}
