@@ -10,9 +10,13 @@
   },
   "dependencies": {
     "chart.js": "^4.4.7",
+    "firebase": "^13.4.0",
     "lucide": "^0.468.0"
   },
   "devDependencies": {
     "vite": "^6.0.5"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

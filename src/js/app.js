@@ -17,9 +17,15 @@ import { renderReminders } from './reminders.js';
 import { renderReports } from './reports.js';
 import { renderSettings, applyTheme } from './settings.js';
 import { startNotificationMonitor } from './notifications.js';
+import { captureNote, renderNotes } from './notes.js';
+import { initializeAnalyticsIfSupported } from './firebase.js';
+import { openGuide } from './guide.js';
 
 const app = document.querySelector('#app');
 applyTheme(localStorage.getItem('pf-theme') || 'classic');
+initializeAnalyticsIfSupported().catch((error) => {
+  console.warn('Firebase Analytics não pôde ser inicializado.', error);
+});
 
 async function boot() {
   if (!isAuthenticated()) {
@@ -69,6 +75,7 @@ function renderApp() {
       case 'clients': await renderClients(page); break;
       case 'products': await renderProducts(page); break;
       case 'sales': await renderSales(page); break;
+      case 'notes': await renderNotes(page); break;
       case 'finance': await renderFinance(page); break;
       case 'reminders': await renderReminders(page); break;
       case 'reports': await renderReports(page); break;
@@ -84,13 +91,17 @@ function renderApp() {
   document.querySelector('#logout-button')?.addEventListener('click', () => { logout(); boot(); });
   document.querySelector('#theme-button')?.addEventListener('click', () => cycleTheme());
   document.querySelector('#mobile-theme-button')?.addEventListener('click', () => cycleTheme());
+  app.onclick = (event) => {
+    if (event.target.closest('[data-action="capture-note"]')) captureNote();
+    if (event.target.closest('[data-action="open-guide"]')) openGuide();
+  };
   router.start();
   createIcons({ icons });
   startNotificationMonitor();
 }
 
 function titleFor(route) {
-  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Financeiro',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[route] || 'Paula Frutuoso';
+  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',notes:'Anotações',finance:'Financeiro',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[route] || 'Paula Frutuoso';
 }
 
 function cycleTheme() {

@@ -57,6 +57,7 @@ export function clientForm(onSaved) {
     <form id="client-form" class="form-grid">
       <div class="field full"><label>Nome completo *</label><input class="input" name="name" required></div>
       <div class="field"><label>Telefone</label><input class="input" name="phone" inputmode="tel"></div>
+      <div class="field"><label>Idade</label><input class="input" name="age" type="number" min="0" max="120" inputmode="numeric"></div>
       <div class="field"><label>Data de cadastro</label><input class="input" type="date" name="registeredAt" value="${todayISO()}"></div>
       <div class="field full"><label>Endereço</label><input class="input" name="address"></div>
       <div class="field"><label>Bairro</label><input class="input" name="district"></div>
@@ -90,6 +91,7 @@ async function clientProfile(id) {
   openModal(client.name, `
     <div class="form-grid">
       <div class="field"><label>Telefone</label><div>${escapeHTML(client.phone || '-')}</div></div>
+      <div class="field"><label>Idade</label><div>${client.age ? `${escapeHTML(client.age)} anos` : '-'}</div></div>
       <div class="field"><label>Cadastro</label><div>${formatDate(client.registeredAt)}</div></div>
       <div class="field full"><label>Endereço</label><div>${escapeHTML([client.address, client.district, client.city].filter(Boolean).join(', ') || '-')}</div></div>
     </div>

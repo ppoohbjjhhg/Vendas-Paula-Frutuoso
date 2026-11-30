@@ -1,0 +1,126 @@
+import { getFirebaseAI } from './firebase.js';
+
+const NOTE_SCHEMA = {
+  type: 'object',
+  properties: {
+    clientMentioned: { type: 'boolean' },
+    clientName: { type: 'string' },
+    age: { type: 'integer' },
+    phone: { type: 'string' },
+    address: { type: 'string' },
+    district: { type: 'string' },
+    city: { type: 'string' },
+    debtMentioned: { type: 'boolean' },
+    debtAmount: { type: 'number' },
+    debtDueDateISO: { type: 'string' },
+    debtDueDateText: { type: 'string' },
+    notes: { type: 'string' },
+    transcription: { type: 'string' },
+  },
+  required: [
+    'clientMentioned', 'clientName', 'age', 'phone', 'address', 'district', 'city',
+    'debtMentioned', 'debtAmount', 'debtDueDateISO', 'debtDueDateText', 'notes', 'transcription',
+  ],
+};
+
+export async function transcribeHandwrittenNote(imageFile) {
+  if (!imageFile?.type?.startsWith('image/')) {
+    throw new Error('A foto da anotação não é uma imagem válida.');
+  }
+  const image = await prepareImage(imageFile);
+  const ai = await getFirebaseAI();
+  const { getGenerativeModel } = await import('firebase/ai');
+  const model = getGenerativeModel(ai, {
+    model: 'gemini-2.5-flash',
+    systemInstruction: [
+      'Você lê anotações manuscritas em português brasileiro para um sistema de vendas.',
+      'Extraia somente o que estiver escrito e nunca invente, complete ou deduza informações.',
+      'Retorne texto vazio para campos ausentes, idade 0 quando ilegível/ausente e valor 0 quando não houver valor legível.',
+      'A data ISO só deve ser preenchida se dia, mês e ano estiverem explicitamente anotados.',
+      'Se o texto mencionar dia e mês sem ano, deixe debtDueDateISO vazio e copie a data literal em debtDueDateText.',
+      'Se houver dúvida de leitura, deixe o campo vazio e indique a incerteza em notes.',
+      'Não faça cadastro nem tome decisões. Apenas transcreva os dados.',
+    ].join(' '),
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseJsonSchema: NOTE_SCHEMA,
+      maxOutputTokens: 900,
+    },
+  });
+
+  try {
+    const result = await model.generateContent([
+      { text: 'Leia a imagem e extraia os dados escritos seguindo o schema. Inclua dados de cliente e dívida somente se estiverem anotados.' },
+      { inlineData: { mimeType: image.type, data: await fileToBase64(image) } },
+    ]);
+    const text = result.response.text();
+    const data = JSON.parse(text);
+    return validateTranscription(data);
+  } catch (error) {
+    throw new Error(explainAIError(error));
+  }
+}
+
+function validateTranscription(data) {
+  if (!data || typeof data !== 'object') throw new Error('A IA retornou uma resposta inválida. Tente uma foto mais nítida.');
+  const cleanText = (value) => typeof value === 'string' ? value.trim().slice(0, 1000) : '';
+  return {
+    clientMentioned: data.clientMentioned === true,
+    clientName: cleanText(data.clientName),
+    age: Number.isInteger(data.age) && data.age > 0 && data.age <= 120 ? data.age : '',
+    phone: cleanText(data.phone),
+    address: cleanText(data.address),
+    district: cleanText(data.district),
+    city: cleanText(data.city),
+    debtMentioned: data.debtMentioned === true,
+    debtAmount: Number.isFinite(Number(data.debtAmount)) && Number(data.debtAmount) > 0 ? Number(data.debtAmount) : '',
+    debtDueDateISO: isISODate(data.debtDueDateISO) ? data.debtDueDateISO : '',
+    debtDueDateText: cleanText(data.debtDueDateText),
+    notes: cleanText(data.notes),
+    transcription: cleanText(data.transcription),
+  };
+}
+
+function isISODate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+async function prepareImage(file) {
+  if (file.size <= 4 * 1024 * 1024 && file.type === 'image/jpeg') return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível preparar a imagem.')), 'image/jpeg', 0.82);
+    });
+  } finally {
+    bitmap.close();
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(reader.error || new Error('Não foi possível ler a foto.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function explainAIError(error) {
+  const message = String(error?.message || '');
+  const code = String(error?.code || '');
+  if (message.includes('App Check') || message.includes('reCAPTCHA')) return message;
+  if (/api-not-enabled|firebasevertexai|PERMISSION_DENIED|403/i.test(`${code} ${message}`)) {
+    return 'O Firebase AI Logic ainda não está liberado para este projeto. No Firebase Console, abra AI Logic, escolha Gemini Developer API e conclua a ativação. Verifique também o App Check.';
+  }
+  if (/quota|resource_exhausted|429/i.test(`${code} ${message}`)) return 'O limite de uso da IA foi atingido. Aguarde e confira cotas e faturamento no Google Cloud.';
+  if (/network|fetch|offline/i.test(message)) return 'Sem conexão com o serviço de IA. Confira sua internet e tente novamente.';
+  return `Não foi possível ler a anotação: ${message || 'erro desconhecido'}`;
+}

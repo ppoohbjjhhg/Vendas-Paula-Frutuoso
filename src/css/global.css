@@ -17,6 +17,11 @@
   --surface-muted: #FFF6F9;
   --border: #F2E6EA;
   --shadow: 0 8px 30px rgba(189, 82, 126, .08);
+  --glass-surface: rgba(255, 255, 255, .66);
+  --glass-surface-strong: rgba(255, 255, 255, .82);
+  --glass-border: rgba(255, 255, 255, .78);
+  --glass-highlight: rgba(255, 255, 255, .72);
+  --glass-shadow: 0 16px 42px rgba(95, 55, 74, .09), inset 0 1px 0 var(--glass-highlight);
   --sidebar-width: 252px;
 }
 
@@ -24,12 +29,19 @@
 html, body, #app { min-height: 100%; }
 body {
   margin: 0;
-  background: var(--background);
+  background:
+    radial-gradient(ellipse at 9% 0%, rgba(248, 215, 227, .48), transparent 34rem),
+    radial-gradient(ellipse at 92% 18%, rgba(255, 255, 255, .9), transparent 30rem),
+    var(--background);
   color: var(--text-primary);
   font-family: "DM Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--pink-primary) 52%, transparent);
+  outline-offset: 2px;
+}
 .material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.9; }
 .hidden { display: none !important; }

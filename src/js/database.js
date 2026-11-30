@@ -1,5 +1,5 @@
 const DB_NAME = 'paula-frutuoso-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let dbPromise;
 
 function openDB() {
@@ -8,7 +8,7 @@ function openDB() {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      ['clients', 'products', 'sales', 'payments', 'activities', 'settings', 'auth'].forEach((store) => {
+      ['clients', 'products', 'sales', 'payments', 'activities', 'settings', 'auth', 'notes'].forEach((store) => {
         if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'id' });
       });
     };
@@ -32,6 +32,29 @@ async function transaction(storeName, mode, action) {
 }
 
 export const database = {
+  async batch(operations) {
+    if (!operations.length) return [];
+    const db = await openDB();
+    const stores = [...new Set(operations.map((operation) => operation.store))];
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(stores, 'readwrite');
+      let values;
+      try {
+        values = operations.map(({ store, value }) => {
+          const saved = { ...value, id: value.id || crypto.randomUUID() };
+          tx.objectStore(store).put(saved);
+          return saved;
+        });
+      } catch (error) {
+        tx.abort();
+        reject(error);
+        return;
+      }
+      tx.oncomplete = () => resolve(values);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('A gravação foi cancelada.'));
+    });
+  },
   async getAll(storeName) {
     const db = await openDB();
     return new Promise((resolve, reject) => {

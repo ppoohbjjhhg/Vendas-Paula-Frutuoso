@@ -57,14 +57,28 @@ export function renderSettings(container){
   container.querySelector('#reset-data').addEventListener('click',()=>{
     openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos e atividades.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
     document.querySelector('#cancel-reset').addEventListener('click',closeModal);
-    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
+    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
   });
 }
 
 async function exportData(){
-  const stores=['clients','products','sales','payments','activities'];
+  const stores=['clients','products','sales','payments','activities','notes'];
   const data={};
   for(const store of stores)data[store]=await database.getAll(store);
+  data.notes = await Promise.all(data.notes.map(async (note) => ({
+    ...note,
+    imageDataUrl: note.image ? await blobToDataURL(note.image) : null,
+    image: undefined,
+  })));
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`paula-frutuoso-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);toast('Exportação criada');
+}
+
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
