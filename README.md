@@ -18,9 +18,9 @@ npm run preview
 
 ## Primeiro acesso
 
-Na primeira abertura, a aplicação solicita a criação de uma senha única. Esta senha é protegida com PBKDF2-SHA256 e nunca é armazenada em texto claro.
+Quando Supabase estiver configurado, crie a conta da administradora em **Authentication → Users** no painel Supabase. O app usa o e-mail guardado em `VITE_SUPABASE_LOGIN_EMAIL` sem exibi-lo na tela; a pessoa entra somente com a senha. Sem configuração Supabase, o app mantém o acesso local por senha.
 
-Os dados são armazenados localmente no navegador por IndexedDB. Use a opção de exportação em Configurações para criar uma cópia de segurança.
+Os dados são salvos primeiro no IndexedDB deste aparelho. Com Supabase configurado e conectado, alterações são sincronizadas à nuvem; a cópia local permite continuar trabalhando sem conexão. Use **Configurações → Dados → Exportar dados** para manter um backup independente.
 
 ## Recursos
 
@@ -35,7 +35,7 @@ Os dados são armazenados localmente no navegador por IndexedDB. Use a opção d
 
 ## Fotografar anotações
 
-Use **Registrar anotação** no cabeçalho ou no início. Em celulares compatíveis, o botão abre a câmera traseira; depois da foto, confira a prévia e escolha **Guardar anotação**. As imagens ficam no IndexedDB deste navegador, aparecem na página **Anotações** e entram no JSON de exportação. O acesso à câmera requer HTTPS (ou `localhost`) e permissão do navegador.
+Use **Registrar anotação** no cabeçalho ou no início. Em celulares compatíveis, o botão abre a câmera traseira; depois da foto, confira a prévia e escolha **Guardar anotação**. As imagens ficam no IndexedDB deste navegador e, com Supabase configurado, também sincronizam no bucket privado; aparecem na página **Anotações** e entram no JSON de exportação. O acesso à câmera requer HTTPS (ou `localhost`) e permissão do navegador.
 
 ### Configurar a transcrição com IA
 
@@ -47,9 +47,9 @@ O botão **Ler com IA** usa Firebase AI Logic e Gemini. Antes do primeiro uso, c
 4. No site, abra **Anotações → Ler com IA**, leia o aviso e marque a autorização. A foto é enviada ao Google Gemini para processamento.
 5. Confira e corrija os campos sugeridos. Uma data sem ano explícito exige que a pessoa escolha o ano. Marque a confirmação e clique **Confirmar e salvar** para criar cliente/dívida.
 
-**Atenção a dados pessoais:** fotos de caderno podem conter dados pessoais. O original permanece no armazenamento local; quando a pessoa autoriza a transcrição, uma cópia é enviada ao Google Gemini via Firebase AI Logic para processamento. Revise as políticas e condições do serviço no Console antes de ativá-lo.
+**Atenção a dados pessoais:** com Supabase configurado, dados de clientes, vendas e fotos de anotações são sincronizados para o projeto Supabase em uma tabela protegida por RLS e um bucket privado. Quando a pessoa também autoriza a transcrição, uma cópia da foto é enviada ao Google Gemini via Firebase AI Logic. Revise as políticas dos serviços antes de ativá-los.
 
-O cadastro confirmado também é local por enquanto — a foto não é copiada para Storage e os dados não são gravados no Firestore. Para usar vários dispositivos, ainda é necessária autenticação real, regras Firestore/Storage e sincronização. O login atual por senha é local e não deve ser tratado como proteção de uma aplicação pública.
+Sem a configuração do Supabase, os dados permanecem apenas neste navegador e não aparecem em outros aparelhos. O app combina autenticação e sincronização Supabase com a IA do Firebase AI Logic.
 
 ### Guia no aplicativo
 
@@ -59,8 +59,16 @@ Use **Como usar** no cabeçalho (ícone de ajuda no celular) para abrir o guia r
 
 Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. No Android, a opção abre o app Relógio para alarmes do mesmo dia; para datas futuras, abre o formulário do Calendário — confira o aviso e salve o evento. Em iPhone e computador, o app gera um arquivo `.ics` com aviso para adicionar ao calendário. Revise e salve o alarme/evento no app nativo; o sistema operacional não permite que um site crie alarmes silenciosamente.
 
-## Firebase
+## Configurar o Supabase
 
-O SDK Web Firebase está configurado em `src/js/firebase.js` com Auth, Firestore, Storage, Analytics, App Check e Firebase AI Logic. As configurações locais ficam em `.env.local` (ignorado pelo Git); use `.env.example` como referência para outros ambientes. As variáveis `VITE_*` são incluídas no código entregue ao navegador: são configurações do cliente, não segredos. A proteção real depende de regras Firestore/Storage e autenticação.
+1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
+2. No **SQL Editor**, execute o arquivo [20261130000000_create_app_records.sql](./supabase/migrations/20261130000000_create_app_records.sql). Ele cria a tabela, as políticas RLS e o bucket privado para fotos.
+3. Em **Authentication → Users**, crie a conta de Paula com e-mail e senha. Confirme a conta se o projeto exigir.
+4. Copie a URL do projeto, a chave pública (anon/publishable) e o e-mail da conta para `.env.local`, usando os nomes de `.env.example`. Nunca use a chave `service_role` no app.
+5. Reinicie `npm run dev`. Entre com a senha configurada no usuário Supabase; o e-mail é lido da configuração e não aparece na tela. A primeira sincronização combina os dados locais existentes com a nuvem.
 
-Authentication, Firestore e Storage estão disponíveis no SDK, mas os cadastros ainda usam IndexedDB e não sincronizam entre dispositivos. A transcrição usa Firebase AI Logic no navegador após ativá-lo no Console e configurar App Check; não requer chave de modelo em código ou Cloud Function. A proteção do app também precisa de uma conta Firebase Auth real antes de publicar para uso com dados de clientes.
+As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Cada conta só acessa os próprios registros; as fotos ficam no bucket privado `note-images`. Mantenha exportações periódicas de backup.
+
+## Firebase AI Logic
+
+O Firebase é mantido somente para Analytics e a transcrição opcional com Gemini em `src/js/firebase.js`. Para habilitar a IA, siga a seção de transcrição acima e configure `VITE_FIREBASE_*` conforme `.env.example`.

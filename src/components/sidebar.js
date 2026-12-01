@@ -26,7 +26,7 @@ export function shellTemplate(active) {
         </header>
         <header class="mobile-header">
           <div class="mobile-brand"><img class="profile-photo profile-photo-mobile" src="/images/paula-profile.jpg" alt="Foto de Paula Frutuoso" /><span>PAULA FRUTUOSO</span></div>
-          <div class="mobile-header-actions"><button class="icon-button note-capture-icon" data-action="capture-note" aria-label="Registrar anotação"><i data-lucide="camera"></i></button><button class="icon-button" data-action="open-guide" aria-label="Como usar o aplicativo"><i data-lucide="circle-help"></i></button><button class="icon-button" id="mobile-theme-button" aria-label="Alterar tema"><i data-lucide="palette"></i></button></div>
+          <div class="mobile-header-actions"><button class="icon-button note-capture-icon" data-action="capture-note" aria-label="Registrar anotação"><i data-lucide="camera"></i></button><button class="icon-button" data-action="open-guide" aria-label="Como usar o aplicativo"><i data-lucide="circle-help"></i></button><button class="icon-button" data-route="settings" aria-label="Configurações"><i data-lucide="settings"></i></button><button class="icon-button" id="mobile-theme-button" aria-label="Alterar tema"><i data-lucide="palette"></i></button></div>
         </header>
         <section class="content" id="page-content"></section>
         <nav class="bottom-nav">

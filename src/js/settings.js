@@ -1,8 +1,10 @@
 import { openModal, closeModal } from './modal.js';
 import { toast } from './toast.js';
-import { database } from './database.js';
+import { database, getCloudStatus, syncWithSupabase } from './database.js';
+import { supabaseConfigured } from './supabase.js';
 import { notificationsSupported, notificationsEnabled, notificationPermission, requestNotifications, disableNotifications } from './notifications.js';
 import { createIcons, icons } from 'lucide';
+import { escapeHTML } from './utils.js';
 
 const themes=[
   ['classic','Rosa clássico'],['soft','Rosa suave'],['minimal','Branco minimalista'],['lilac','Lilás delicado'],['dark','Escuro elegante']
@@ -34,12 +36,29 @@ export function renderSettings(container){
       ${notificationsEnabled()
         ? '<button class="btn btn-ghost" id="disable-notifications"><i data-lucide="bell-off"></i> Desativar notificações</button>'
         : '<button class="btn btn-primary" id="enable-notifications"><i data-lucide="bell"></i> Ativar notificações</button>'}
+      <div class="panel-header" style="margin-top:24px"><h2>Sincronização na nuvem</h2><span class="badge badge-neutral" id="cloud-sync-badge">Verificando</span></div>
+      <p id="cloud-sync-detail" style="color:var(--text-secondary);font-size:13px;margin-top:-8px">Consultando o estado da sua conexão segura.</p>
+      <button class="btn btn-secondary" id="sync-now" ${supabaseConfigured ? '' : 'disabled'}><i data-lucide="cloud"></i> Sincronizar agora</button>
       <div class="panel-header" style="margin-top:24px"><h2>Dados</h2></div>
       <button class="btn btn-secondary" id="export-data"><i data-lucide="download"></i> Exportar dados</button>
       <button class="btn btn-danger" id="reset-data" style="margin-left:8px"><i data-lucide="trash-2"></i> Limpar dados</button>
     </section>`;
+  updateCloudPanel(container);
   container.querySelectorAll('.theme-option').forEach((button)=>button.addEventListener('click',()=>{applyTheme(button.dataset.theme);container.querySelectorAll('.theme-option').forEach((item)=>item.classList.remove('active'));button.classList.add('active');}));
   container.querySelector('#export-data').addEventListener('click',exportData);
+  container.querySelector('#sync-now').addEventListener('click',async(event)=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try {
+      await syncWithSupabase();
+      toast('Dados sincronizados com Supabase');
+    } catch (error) {
+      console.error('Sincronização manual com Supabase falhou.',error);
+    } finally {
+      button.disabled=!supabaseConfigured;
+      await updateCloudPanel(container);
+    }
+  });
   container.querySelector('#enable-notifications')?.addEventListener('click',async()=>{
     try {
       await requestNotifications();
@@ -59,6 +78,44 @@ export function renderSettings(container){
     document.querySelector('#cancel-reset').addEventListener('click',closeModal);
     document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
   });
+}
+
+async function updateCloudPanel(container){
+  const badge=container.querySelector('#cloud-sync-badge');
+  const detail=container.querySelector('#cloud-sync-detail');
+  if(!badge||!detail)return;
+  try{
+    const status=await getCloudStatus();
+    const labels={
+      'not-configured':'Somente neste aparelho',
+      'signed-out':'Entre na sua conta',
+      pending:'Aguardando envio',
+      syncing:'Sincronizando',
+      synced:'Sincronizado',
+      ready:'Pronto para sincronizar',
+      error:'Falha na sincronização',
+    };
+    badge.textContent=labels[status.state]||'Estado desconhecido';
+    badge.className=`badge ${status.state==='synced'?'badge-success':status.state==='error'?'badge-danger':'badge-neutral'}`;
+    if(status.state==='not-configured'){
+      detail.textContent='Configure URL, chave pública e conta Supabase para manter uma cópia segura na nuvem.';
+    }else if(status.state==='signed-out'){
+      detail.textContent='Entre na conta Supabase para sincronizar seus registros.';
+    }else if(status.state==='pending'){
+      detail.textContent=`${status.pending} alteração(ões) aguardam envio. Verifique a conexão e tente sincronizar.`;
+    }else if(status.state==='error'){
+      detail.textContent=`${status.message||'Verifique sua conexão e as configurações do Supabase.'} Seus dados locais continuam preservados.`;
+    }else if(status.lastSyncedAt){
+      const time=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Recife'}).format(new Date(status.lastSyncedAt));
+      detail.textContent=`Última sincronização: ${time}.`;
+    }else{
+      detail.textContent='Os registros serão enviados ao Supabase assim que a conexão e a conta estiverem configuradas.';
+    }
+  }catch(error){
+    badge.textContent='Estado indisponível';
+    badge.className='badge badge-danger';
+    detail.textContent=escapeHTML(error.message);
+  }
 }
 
 async function exportData(){

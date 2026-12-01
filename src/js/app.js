@@ -20,17 +20,30 @@ import { startNotificationMonitor } from './notifications.js';
 import { captureNote, renderNotes } from './notes.js';
 import { initializeAnalyticsIfSupported } from './firebase.js';
 import { openGuide } from './guide.js';
+import { syncWithSupabase } from './database.js';
+import { supabaseConfigured } from './supabase.js';
+import { toast } from './toast.js';
 
 const app = document.querySelector('#app');
 applyTheme(localStorage.getItem('pf-theme') || 'classic');
 initializeAnalyticsIfSupported().catch((error) => {
   console.warn('Firebase Analytics não pôde ser inicializado.', error);
 });
+window.addEventListener('pf-supabase-sync-error', (event) => {
+  toast(`Falha na sincronização com Supabase. Os dados continuam neste aparelho. ${event.detail.message}`);
+});
 
 async function boot() {
-  if (!isAuthenticated()) {
+  if (!(await isAuthenticated())) {
     await renderLogin();
     return;
+  }
+  if (supabaseConfigured) {
+    try {
+      await syncWithSupabase();
+    } catch (error) {
+      console.error('Não foi possível sincronizar com Supabase.', error);
+    }
   }
   renderApp();
 }
@@ -56,7 +69,7 @@ async function renderLogin() {
       } else {
         await login(password);
       }
-      boot();
+      await boot();
     } catch (err) {
       error.textContent = err.message;
     }
@@ -88,7 +101,14 @@ function renderApp() {
   app.querySelectorAll('[data-route]').forEach((item) => item.addEventListener('click', () => {
     router.navigate(`/${item.dataset.route}`);
   }));
-  document.querySelector('#logout-button')?.addEventListener('click', () => { logout(); boot(); });
+  document.querySelector('#logout-button')?.addEventListener('click', async () => {
+    try {
+      await logout();
+      await boot();
+    } catch (error) {
+      toast(`Não foi possível sair: ${error.message}`);
+    }
+  });
   document.querySelector('#theme-button')?.addEventListener('click', () => cycleTheme());
   document.querySelector('#mobile-theme-button')?.addEventListener('click', () => cycleTheme());
   app.onclick = (event) => {

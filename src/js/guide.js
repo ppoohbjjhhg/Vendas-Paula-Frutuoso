@@ -42,7 +42,7 @@ const guideSections = [
     title: '6. Anotações e leitura por IA',
     text: 'Fotografe o caderno e abra Anotações. “Ler com IA” envia a foto ao Google Gemini pelo Firebase AI Logic. A IA sugere cliente e dívida; confira os campos, corrija e confirme antes de salvar.',
     route: 'notes',
-    action: 'É preciso ativar Firebase AI Logic e App Check no Console. Após aceitar o aviso, a foto é enviada ao Google; o cadastro confirmado fica neste navegador.',
+    action: 'Ative Firebase AI Logic e App Check no Console. A foto só é enviada ao Google com autorização; o resultado fica local e sincroniza ao Supabase quando configurado.',
   },
   {
     icon: 'settings',
@@ -68,7 +68,7 @@ export function openGuide() {
           <button class="btn btn-ghost guide-open" data-guide-route="${section.route}" aria-label="Abrir ${section.title}"><i data-lucide="arrow-up-right"></i></button>
         </article>`).join('')}
     </div>
-    <div class="guide-notice"><i data-lucide="info"></i><span>As informações deste app estão guardadas neste dispositivo. Firebase Auth/Firestore ainda não sincronizam os cadastros entre aparelhos. A IA requer Firebase AI Logic e App Check ativos no Console.</span></div>
+    <div class="guide-notice"><i data-lucide="info"></i><span>Os dados são mantidos neste aparelho e sincronizados com Supabase quando configurado. Firebase AI Logic e App Check são usados somente pela leitura opcional de anotações.</span></div>
     <div class="modal-footer"><button class="btn btn-primary" id="close-guide">Entendi</button></div>`);
   createIcons({ icons });
   document.querySelector('#close-guide').addEventListener('click', closeModal);

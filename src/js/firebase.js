@@ -13,14 +13,20 @@ const firebaseConfig = {
 const requiredConfig = ['apiKey', 'authDomain', 'projectId', 'appId'];
 const missingConfig = requiredConfig.filter((key) => !firebaseConfig[key]);
 
-if (missingConfig.length) {
-  throw new Error(`Configuração Firebase ausente: ${missingConfig.join(', ')}. Confira o arquivo .env.local.`);
-}
+export const firebaseApp = missingConfig.length
+  ? null
+  : (getApps().length ? getApp() : initializeApp(firebaseConfig));
 
-export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+function requireFirebaseApp() {
+  if (!firebaseApp) {
+    throw new Error(`Firebase não configurado. Faltam: ${missingConfig.join(', ')}. Configure .env.local para usar a leitura por IA.`);
+  }
+  return firebaseApp;
+}
 
 let appCheckPromise;
 export async function initializeAppCheck() {
+  const app = requireFirebaseApp();
   const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY;
   if (!siteKey) {
     if (import.meta.env.PROD) {
@@ -31,7 +37,7 @@ export async function initializeAppCheck() {
   }
   if (!appCheckPromise) {
     appCheckPromise = import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaV3Provider }) =>
-      initializeAppCheck(firebaseApp, {
+      initializeAppCheck(app, {
         provider: new ReCaptchaV3Provider(siteKey),
         isTokenAutoRefreshEnabled: true,
       })
@@ -42,27 +48,27 @@ export async function initializeAppCheck() {
 
 export async function getFirebaseAuth() {
   const { getAuth } = await import('firebase/auth');
-  return getAuth(firebaseApp);
+  return getAuth(requireFirebaseApp());
 }
 
 export async function getFirebaseFirestore() {
   const { getFirestore } = await import('firebase/firestore');
-  return getFirestore(firebaseApp);
+  return getFirestore(requireFirebaseApp());
 }
 
 export async function getFirebaseStorage() {
   const { getStorage } = await import('firebase/storage');
-  return getStorage(firebaseApp);
+  return getStorage(requireFirebaseApp());
 }
 
 export async function getFirebaseAI() {
   await initializeAppCheck();
   const { getAI, GoogleAIBackend } = await import('firebase/ai');
-  return getAI(firebaseApp, { backend: new GoogleAIBackend() });
+  return getAI(requireFirebaseApp(), { backend: new GoogleAIBackend() });
 }
 
 export async function initializeAnalyticsIfSupported() {
-  if (!firebaseConfig.measurementId) return null;
+  if (!firebaseApp || !firebaseConfig.measurementId) return null;
   const { getAnalytics, isSupported } = await import('firebase/analytics');
   if (!(await isSupported())) return null;
   return getAnalytics(firebaseApp);

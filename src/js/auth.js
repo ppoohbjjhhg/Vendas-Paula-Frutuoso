@@ -1,4 +1,5 @@
 import { database } from './database.js';
+import { getSupabaseClient, supabaseConfigured, supabaseLoginEmail } from './supabase.js';
 
 const SESSION_KEY = 'pf_session';
 
@@ -18,10 +19,14 @@ async function derive(password, salt) {
 }
 
 export async function hasPassword() {
+  if (supabaseConfigured) return true;
   return Boolean(await database.get('auth', 'admin'));
 }
 
 export async function setupPassword(password) {
+  if (supabaseConfigured) {
+    throw new Error('Crie a conta de acesso no Supabase Authentication e configure o e-mail de login no app.');
+  }
   if (password.length < 8) throw new Error('Use pelo menos 8 caracteres.');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await derive(password, salt);
@@ -31,6 +36,16 @@ export async function setupPassword(password) {
 }
 
 export async function login(password) {
+  if (supabaseConfigured) {
+    if (!supabaseLoginEmail) {
+      throw new Error('Configure VITE_SUPABASE_LOGIN_EMAIL no arquivo .env.local.');
+    }
+    const supabase = await getSupabaseClient();
+    const { error } = await supabase.auth.signInWithPassword({ email: supabaseLoginEmail, password });
+    if (error) throw new Error('Não foi possível entrar. Verifique a senha e a conta configurada no Supabase.');
+    sessionStorage.setItem(SESSION_KEY, '1');
+    return true;
+  }
   const record = await database.get('auth', 'admin');
   if (!record) throw new Error('Configuração da senha não encontrada.');
   const salt = new Uint8Array(record.salt.match(/.{2}/g).map((byte) => parseInt(byte, 16)));
@@ -40,11 +55,22 @@ export async function login(password) {
   return true;
 }
 
-export function isAuthenticated() {
+export async function isAuthenticated() {
+  if (supabaseConfigured) {
+    const supabase = await getSupabaseClient();
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    return Boolean(data.session);
+  }
   return sessionStorage.getItem(SESSION_KEY) === '1';
 }
 
-export function logout() {
+export async function logout() {
+  if (supabaseConfigured) {
+    const supabase = await getSupabaseClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  }
   sessionStorage.removeItem(SESSION_KEY);
 }
 
@@ -73,7 +99,7 @@ export function loginTemplate(isSetup) {
           <p id="login-error" class="login-error"></p>
           <button class="btn btn-primary login-submit" type="submit"><span>${isSetup ? 'Criar acesso seguro' : 'Entrar na minha conta'}</span><i data-lucide="arrow-right"></i></button>
         </form>
-        <div class="login-security"><i data-lucide="lock-keyhole"></i><span>Seu acesso é privado e protegido</span></div>
+        <div class="login-security"><i data-lucide="lock-keyhole"></i><span>${supabaseConfigured ? 'Acesso protegido pelo Supabase' : 'Acesso local; configure o Supabase para sincronizar'}</span></div>
       </section>
       <div class="login-caption">PAULA FRUTUOSO <span>•</span> ORGANIZAÇÃO COM LEVEZA</div>
     </main>`;
