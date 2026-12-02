@@ -7,7 +7,7 @@ const guideSections = [
     title: '1. Início e visão geral',
     text: 'O painel resume vendas, recebimentos, valores pendentes, clientes e vencimentos. Os atalhos levam às ações mais usadas.',
     route: 'dashboard',
-    action: 'Use “Registrar anotação” para fotografar uma página do caderno.',
+    action: 'Use os atalhos para acessar as movimentações mais frequentes.',
   },
   {
     icon: 'users',
@@ -40,20 +40,13 @@ const guideSections = [
   {
     icon: 'receipt-text',
     title: '6. Planilhas de gastos',
-    text: 'Crie planilhas separadas para organizar despesas como supermercado, moradia e transporte. Cada planilha soma automaticamente os lançamentos.',
+    text: 'Crie planilhas separadas para despesas e registre serviços prestados, valores e pagamentos pendentes.',
     route: 'expenses',
-    action: 'Abra uma planilha e use “Adicionar gasto” para informar data, descrição, categoria e valor.',
-  },
-  {
-    icon: 'camera',
-    title: '7. Anotações e leitura por IA',
-    text: 'Fotografe o caderno e abra Anotações. “Ler com IA” envia a foto ao Google Gemini pelo Firebase AI Logic. A IA sugere cliente e dívida; confira os campos, corrija e confirme antes de salvar.',
-    route: 'notes',
-    action: 'Ative Firebase AI Logic e App Check no Console. A foto só é enviada ao Google com autorização; o resultado fica local e sincroniza ao Supabase quando configurado.',
+    action: 'Nas planilhas, registre data, descrição, categoria e valor. Em Serviços prestados, acompanhe clientes, valores recebidos e pendentes.',
   },
   {
     icon: 'settings',
-    title: '8. Aparência e cópia de segurança',
+    title: '7. Aparência e cópia de segurança',
     text: 'Configurações oferece temas, exportação JSON e limpeza dos dados locais.',
     route: 'settings',
     action: 'Faça exportações periódicas e guarde o arquivo em local seguro.',
@@ -62,7 +55,7 @@ const guideSections = [
 
 export function openGuide() {
   openModal('Guia rápido do aplicativo', `
-    <p class="guide-intro">Um passo a passo para organizar clientes, vendas e anotações.</p>
+    <p class="guide-intro">Um passo a passo para organizar clientes, vendas, serviços e despesas.</p>
     <div class="guide-list">
       ${guideSections.map((section) => `
         <article class="guide-step">
@@ -75,7 +68,7 @@ export function openGuide() {
           <button class="btn btn-ghost guide-open" data-guide-route="${section.route}" aria-label="Abrir ${section.title}"><i data-lucide="arrow-up-right"></i></button>
         </article>`).join('')}
     </div>
-    <div class="guide-notice"><i data-lucide="info"></i><span>Os dados são mantidos neste aparelho e sincronizados com Supabase quando configurado. Firebase AI Logic e App Check são usados somente pela leitura opcional de anotações.</span></div>
+    <div class="guide-notice"><i data-lucide="info"></i><span>Os dados são mantidos neste aparelho e sincronizados com Supabase quando configurado.</span></div>
     <div class="modal-footer"><button class="btn btn-primary" id="close-guide">Entendi</button></div>`);
   createIcons({ icons });
   document.querySelector('#close-guide').addEventListener('click', closeModal);

@@ -6,7 +6,12 @@ import { toast } from './toast.js';
 
 const categories = ['Supermercado', 'Moradia', 'Transporte', 'Saúde', 'Contas', 'Lazer', 'Outros'];
 
-export async function renderExpenses(container, sheetId = '') {
+export async function renderExpenses(container, sheetId = '', action = '') {
+  if (sheetId === 'services') {
+    await renderServiceRecords(container);
+    if (action === 'new') showServiceForm(null, container);
+    return;
+  }
   const sheets = await database.getAll('expense_sheets');
   if (sheetId) {
     const sheet = sheets.find((item) => item.id === sheetId);
@@ -30,7 +35,10 @@ function renderSheetList(container, sheets) {
   container.innerHTML = `
     <div class="page-heading">
       <div><h1>Gastos</h1><p>Organize despesas em planilhas separadas.</p></div>
-      <button class="btn btn-primary" id="create-expense-sheet"><i data-lucide="plus"></i> Nova planilha</button>
+      <div class="expense-actions">
+        <button class="btn btn-secondary" id="open-service-register"><i data-lucide="scissors"></i> Serviços prestados</button>
+        <button class="btn btn-primary" id="create-expense-sheet"><i data-lucide="plus"></i> Nova planilha</button>
+      </div>
     </div>
     ${orderedSheets.length ? `<section class="expense-sheet-list" aria-label="Suas planilhas">
       ${orderedSheets.map((sheet) => {
@@ -45,11 +53,15 @@ function renderSheetList(container, sheets) {
     </section>` : `
       <section class="card panel expense-empty">
         <div class="empty-state"><i data-lucide="receipt-text"></i><div>Nenhuma planilha criada</div><small>Crie uma planilha para começar a registrar supermercado e outras despesas.</small></div>
-        <button class="btn btn-primary" data-create-first-sheet><i data-lucide="plus"></i> Criar primeira planilha</button>
+        <div class="expense-actions">
+          <button class="btn btn-secondary" id="open-service-register-empty"><i data-lucide="scissors"></i> Serviços prestados</button>
+          <button class="btn btn-primary" data-create-first-sheet><i data-lucide="plus"></i> Criar primeira planilha</button>
+        </div>
       </section>`}`;
 
   container.querySelector('#create-expense-sheet')?.addEventListener('click', () => showCreateSheet(sheets));
   container.querySelector('[data-create-first-sheet]')?.addEventListener('click', () => showCreateSheet(sheets));
+  container.querySelector('#open-service-register, #open-service-register-empty')?.addEventListener('click', () => { location.hash = '/expenses/services'; });
   container.querySelectorAll('[data-open-expense-sheet]').forEach((button) => {
     button.addEventListener('click', () => { location.hash = `/expenses/${encodeURIComponent(button.dataset.openExpenseSheet)}`; });
   });
@@ -243,4 +255,181 @@ function sheetTotal(entries) {
     const amount = Number(entry.amount);
     return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
   }, 0);
+}
+
+async function renderServiceRecords(container, filter = 'all') {
+  const records = (await database.getAll('service_records'))
+    .sort((a, b) => (b.serviceDate || '').localeCompare(a.serviceDate || ''));
+  const total = sheetTotal(records);
+  const received = sheetTotal(records.filter((record) => record.paid));
+  const pending = total - received;
+  const visibleRecords = records.filter((record) => (
+    filter === 'paid' ? record.paid === true
+      : filter === 'pending' ? record.paid !== true
+        : true
+  ));
+  const filters = [
+    ['all', 'Todos'],
+    ['pending', 'Pendentes'],
+    ['paid', 'Pagos'],
+  ];
+
+  container.innerHTML = `
+    <div class="page-heading expense-page-heading">
+      <div class="expense-sheet-title">
+        <button class="icon-button expense-back" data-service-back aria-label="Voltar aos gastos"><i data-lucide="arrow-left"></i></button>
+        <div><h1>Serviços prestados</h1><p>Registre atendimentos e acompanhe quem já pagou.</p></div>
+      </div>
+      <button class="btn btn-primary" id="add-service-record"><i data-lucide="plus"></i> Novo serviço</button>
+    </div>
+    <section class="service-summary-grid" aria-label="Resumo dos serviços">
+      <article class="card service-summary"><small>Total dos serviços</small><strong>${formatMoney(total)}</strong><span>${records.length} ${records.length === 1 ? 'atendimento' : 'atendimentos'}</span></article>
+      <article class="card service-summary"><small>Recebido</small><strong>${formatMoney(received)}</strong><span>Serviços pagos</span></article>
+      <article class="card service-summary service-pending-summary"><small>A receber</small><strong>${formatMoney(pending)}</strong><span>${records.filter((record) => record.paid !== true).length} pendente(s)</span></article>
+    </section>
+    <div class="service-filters" aria-label="Filtrar serviços">
+      ${filters.map(([value, label]) => `<button class="btn ${filter === value ? 'btn-primary' : 'btn-secondary'}" data-service-filter="${value}" aria-pressed="${filter === value}">${label}</button>`).join('')}
+    </div>
+    <section class="card expense-table-card" aria-label="Lista de serviços prestados">
+      ${visibleRecords.length ? `<div class="expense-table-scroll"><table class="expense-table service-table">
+        <thead><tr><th>Data</th><th>Cliente</th><th>Serviço prestado</th><th>Valor</th><th>Situação</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+        <tbody>${visibleRecords.map((record) => `<tr>
+          <td>${formatDate(record.serviceDate)}</td>
+          <td class="expense-description">${escapeHTML(record.customerName)}</td>
+          <td>${escapeHTML(record.description)}</td>
+          <td class="expense-amount">${formatMoney(record.amount)}</td>
+          <td><span class="badge ${record.paid ? 'badge-success' : 'badge-warning'}">${record.paid ? 'Pago' : 'Pendente'}</span></td>
+          <td class="expense-row-actions">
+            <button class="btn ${record.paid ? 'btn-secondary' : 'btn-primary'} service-payment-action" data-toggle-service-payment="${escapeHTML(record.id)}">${record.paid ? 'Desfazer baixa' : 'Dar baixa'}</button>
+            <button class="icon-button" data-edit-service="${escapeHTML(record.id)}" aria-label="Editar serviço de ${escapeHTML(record.customerName)}"><i data-lucide="pencil"></i></button>
+            <button class="icon-button" data-delete-service="${escapeHTML(record.id)}" aria-label="Excluir serviço de ${escapeHTML(record.customerName)}"><i data-lucide="trash-2"></i></button>
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : `<div class="empty-state expense-table-empty"><i data-lucide="${filter === 'all' ? 'scissors' : 'circle-check'}"></i><div>${records.length ? 'Nenhum serviço nesta lista' : 'Nenhum serviço registrado'}</div><small>${records.length ? 'Escolha outro filtro para ver os atendimentos.' : 'Adicione o primeiro serviço para acompanhar os valores recebidos e pendentes.'}</small></div>`}
+    </section>`;
+
+  container.querySelector('[data-service-back]').addEventListener('click', () => { location.hash = '/expenses'; });
+  container.querySelector('#add-service-record').addEventListener('click', () => showServiceForm(null, container));
+  container.querySelectorAll('[data-service-filter]').forEach((button) => {
+    button.addEventListener('click', () => renderServiceRecords(container, button.dataset.serviceFilter));
+  });
+  container.querySelectorAll('[data-edit-service]').forEach((button) => {
+    const record = records.find((item) => item.id === button.dataset.editService);
+    button.addEventListener('click', () => showServiceForm(record, container));
+  });
+  container.querySelectorAll('[data-toggle-service-payment]').forEach((button) => {
+    button.addEventListener('click', () => toggleServicePayment(button.dataset.toggleServicePayment, container, filter));
+  });
+  container.querySelectorAll('[data-delete-service]').forEach((button) => {
+    button.addEventListener('click', () => deleteServiceRecord(button.dataset.deleteService, container, filter));
+  });
+  createIcons({ icons });
+}
+
+function showServiceForm(record, container) {
+  openModal(record ? 'Editar serviço prestado' : 'Registrar serviço prestado', `
+    <form id="service-record-form">
+      <div class="form-grid">
+        <div class="field"><label for="service-date">Data do serviço</label><input class="input" id="service-date" name="serviceDate" type="date" value="${escapeHTML(record?.serviceDate || todayISO())}" required /></div>
+        <div class="field"><label for="service-amount">Valor (R$)</label><input class="input" id="service-amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" value="${record ? escapeHTML(record.amount) : ''}" placeholder="0,00" required /></div>
+        <div class="field full"><label for="service-customer">Nome do cliente</label><input class="input" id="service-customer" name="customerName" maxlength="100" value="${escapeHTML(record?.customerName || '')}" autocomplete="name" required /></div>
+        <div class="field full"><label for="service-description">Serviço prestado</label><input class="input" id="service-description" name="description" maxlength="120" value="${escapeHTML(record?.description || '')}" placeholder="Ex.: corte e escova" required /></div>
+      </div>
+      ${record?.paid ? '<p class="note-helper">Este serviço já está marcado como pago. A edição não altera a baixa.</p>' : ''}
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" id="cancel-service-record">Cancelar</button>
+        <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> ${record ? 'Salvar alteração' : 'Registrar serviço'}</button>
+      </div>
+    </form>`);
+  createIcons({ icons });
+  document.querySelector('#cancel-service-record').addEventListener('click', closeModal);
+  document.querySelector('#service-record-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const button = form.querySelector('[type="submit"]');
+    const fields = Object.fromEntries(new FormData(form));
+    const amount = Number(fields.amount);
+    const customerName = String(fields.customerName || '').trim();
+    const description = String(fields.description || '').trim();
+    if (!customerName || !description || !Number.isFinite(amount) || amount <= 0) {
+      toast('Preencha cliente, serviço e um valor maior que zero.');
+      return;
+    }
+    button.disabled = true;
+    let saved;
+    try {
+      saved = await database.put('service_records', {
+        ...(record || {}),
+        customerName,
+        serviceDate: fields.serviceDate,
+        description,
+        amount,
+        paid: record?.paid === true,
+        paidAt: record?.paidAt || '',
+        createdAt: record?.createdAt || new Date().toISOString(),
+      });
+    } catch (error) {
+      button.disabled = false;
+      toast(`Não foi possível salvar o serviço: ${error.message}`);
+      return;
+    }
+    if (!record) {
+      try {
+        await database.put('activities', {
+          title: 'Serviço registrado',
+          detail: `${customerName} · ${description} · ${formatMoney(amount)}`,
+          createdAt: saved.createdAt,
+        });
+      } catch (error) {
+        toast(`O serviço foi salvo, mas não foi possível registrar a atividade: ${error.message}`);
+      }
+    }
+    closeModal();
+    toast(record ? 'Serviço atualizado' : 'Serviço registrado');
+    try {
+      if (location.hash === '#/expenses/services/new') location.hash = '/expenses/services';
+      await renderServiceRecords(container);
+    } catch (error) {
+      toast(`Serviço salvo, mas a lista não pôde ser atualizada: ${error.message}`);
+    }
+  });
+}
+
+async function toggleServicePayment(recordId, container, filter) {
+  try {
+    const record = await database.get('service_records', recordId);
+    if (!record) throw new Error('Este serviço não está mais disponível.');
+    const paid = record.paid !== true;
+    await database.put('service_records', {
+      ...record,
+      paid,
+      paidAt: paid ? new Date().toISOString() : '',
+    });
+    toast(paid ? 'Pagamento registrado' : 'Baixa desfeita');
+  } catch (error) {
+    toast(`Não foi possível atualizar o pagamento: ${error.message}`);
+    return;
+  }
+  try {
+    await renderServiceRecords(container, filter);
+  } catch (error) {
+    toast(`Pagamento atualizado, mas a lista não pôde ser atualizada: ${error.message}`);
+  }
+}
+
+async function deleteServiceRecord(recordId, container, filter) {
+  if (!window.confirm('Excluir este serviço prestado?')) return;
+  try {
+    await database.delete('service_records', recordId);
+    toast('Serviço excluído');
+  } catch (error) {
+    toast(`Não foi possível excluir o serviço: ${error.message}`);
+    return;
+  }
+  try {
+    await renderServiceRecords(container, filter);
+  } catch (error) {
+    toast(`Serviço excluído, mas a lista não pôde ser atualizada: ${error.message}`);
+  }
 }

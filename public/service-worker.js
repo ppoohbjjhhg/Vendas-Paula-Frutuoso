@@ -1,11 +1,10 @@
-const CACHE = 'paula-frutuoso-v5';
+const CACHE = 'gestao-pf-v6';
 const ASSETS = [
   '/',
   '/manifest.json',
   '/icons/app-icon-192.png',
   '/icons/app-icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/images/paula-profile.jpg',
   '/images/roses-background.jpg',
 ];
 

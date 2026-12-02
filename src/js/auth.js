@@ -1,106 +1,90 @@
-import { database } from './database.js';
-import { getSupabaseClient, supabaseConfigured, supabaseLoginEmail } from './supabase.js';
+import { getSupabaseClient, supabaseConfigured } from './supabase.js';
+import { escapeHTML } from './utils.js';
 
-const SESSION_KEY = 'pf_session';
-
-function bytesToHex(bytes) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+function explainAuthError(error) {
+  const message = String(error?.message || '');
+  if (/invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
+  if (/user already registered/i.test(message)) return 'Este e-mail já possui uma conta. Entre com sua senha.';
+  if (/email not confirmed/i.test(message)) return 'Confirme seu e-mail pelo link enviado antes de entrar.';
+  if (/password should be at least/i.test(message)) return 'A senha precisa ter pelo menos 8 caracteres.';
+  return message || 'Não foi possível concluir o acesso. Tente novamente.';
 }
 
-async function derive(password, salt) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' },
-    key,
-    256
-  );
-  return bytesToHex(new Uint8Array(bits));
+export async function registerAccount(email, password) {
+  if (!supabaseConfigured) throw new Error('O cadastro de contas ainda não está configurado.');
+  if (password.length < 8) throw new Error('Use uma senha com pelo menos 8 caracteres.');
+  const supabase = await getSupabaseClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  if (error) throw new Error(explainAuthError(error));
+  return { requiresEmailConfirmation: !data.session };
 }
 
-export async function hasPassword() {
-  if (supabaseConfigured) return true;
-  return Boolean(await database.get('auth', 'admin'));
-}
-
-export async function setupPassword(password) {
-  if (supabaseConfigured) {
-    throw new Error('Crie a conta de acesso no Supabase Authentication e configure o e-mail de login no app.');
-  }
-  if (password.length < 8) throw new Error('Use pelo menos 8 caracteres.');
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const hash = await derive(password, salt);
-  await database.put('auth', { id: 'admin', salt: bytesToHex(salt), hash });
-  sessionStorage.setItem(SESSION_KEY, '1');
-  return true;
-}
-
-export async function login(password) {
-  if (supabaseConfigured) {
-    if (!supabaseLoginEmail) {
-      throw new Error('Configure VITE_SUPABASE_LOGIN_EMAIL no arquivo .env.local.');
-    }
-    const supabase = await getSupabaseClient();
-    const { error } = await supabase.auth.signInWithPassword({ email: supabaseLoginEmail, password });
-    if (error) throw new Error('Não foi possível entrar. Verifique a senha e a conta configurada no Supabase.');
-    sessionStorage.setItem(SESSION_KEY, '1');
-    return true;
-  }
-  const record = await database.get('auth', 'admin');
-  if (!record) throw new Error('Configuração da senha não encontrada.');
-  const salt = new Uint8Array(record.salt.match(/.{2}/g).map((byte) => parseInt(byte, 16)));
-  const hash = await derive(password, salt);
-  if (hash !== record.hash) throw new Error('Senha incorreta.');
-  sessionStorage.setItem(SESSION_KEY, '1');
+export async function login(email, password) {
+  if (!supabaseConfigured) throw new Error('O acesso por conta ainda não está configurado.');
+  const supabase = await getSupabaseClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  if (error) throw new Error(explainAuthError(error));
   return true;
 }
 
 export async function isAuthenticated() {
-  if (supabaseConfigured) {
-    const supabase = await getSupabaseClient();
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-    return Boolean(data.session);
-  }
-  return sessionStorage.getItem(SESSION_KEY) === '1';
+  if (!supabaseConfigured) return false;
+  const supabase = await getSupabaseClient();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return Boolean(data.session);
 }
 
 export async function logout() {
-  if (supabaseConfigured) {
-    const supabase = await getSupabaseClient();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-  }
-  sessionStorage.removeItem(SESSION_KEY);
+  if (!supabaseConfigured) return;
+  const supabase = await getSupabaseClient();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
 
-export function loginTemplate(isSetup) {
+export function loginTemplate(mode = 'login', configured = true, notice = '') {
+  const creatingAccount = mode === 'register';
   return `
     <main class="login-page">
       <section class="login-card login-glass">
         <div class="login-brand">
-          <img class="profile-photo" src="/images/paula-profile.jpg" alt="Foto de Paula Frutuoso" />
-          <div><strong>PAULA FRUTUOSO</strong><small>GESTÃO DE VENDAS</small></div>
+          <img class="profile-photo" src="/icons/app-icon-192.png" alt="Gestão PF" />
+          <div><strong>GESTÃO PF</strong><small>VENDAS E FINANÇAS</small></div>
         </div>
         <div class="login-intro">
-          <span class="login-kicker">${isSetup ? 'PRIMEIRO ACESSO' : 'BEM-VINDA DE VOLTA'}</span>
-          <h1>${isSetup ? 'Vamos preparar<br>seu espaço.' : 'Seu negócio,<br>em boas mãos.'}</h1>
-          <p>${isSetup ? 'Crie uma senha para acessar sua gestão pessoal.' : 'Entre para acompanhar suas vendas e cuidar de cada detalhe.'}</p>
+          <span class="login-kicker">${creatingAccount ? 'NOVA CONTA' : 'BEM-VINDA(O)'}</span>
+          <h1>${creatingAccount ? 'Seu negócio,<br>mais organizado.' : 'Gestão simples<br>para seu dia.'}</h1>
+          <p>${creatingAccount ? 'Crie sua conta para guardar seus registros com segurança.' : 'Entre para acompanhar clientes, serviços e finanças.'}</p>
         </div>
-        <form id="login-form">
-          <div class="field">
-            <label for="password">${isSetup ? 'Crie uma senha' : 'Senha de acesso'}</label>
-            <div class="password-wrap">
-              <input id="password" class="input" type="password" placeholder="${isSetup ? 'Mínimo de 8 caracteres' : 'Digite sua senha'}" autocomplete="${isSetup ? 'new-password' : 'current-password'}" minlength="${isSetup ? 8 : 1}" required />
-              <button type="button" id="toggle-password" aria-label="Mostrar senha"><i data-lucide="eye"></i></button>
+        ${configured ? `
+          <form id="login-form" data-mode="${creatingAccount ? 'register' : 'login'}">
+            <div class="field">
+              <label for="email">E-mail</label>
+              <input id="email" name="email" class="input" type="email" autocomplete="email" required />
             </div>
-          </div>
-          ${isSetup ? '<div class="field"><label for="password-confirm">Confirme sua senha</label><input id="password-confirm" class="input" type="password" placeholder="Digite novamente" autocomplete="new-password" minlength="8" required /></div>' : ''}
-          <p id="login-error" class="login-error"></p>
-          <button class="btn btn-primary login-submit" type="submit"><span>${isSetup ? 'Criar acesso seguro' : 'Entrar na minha conta'}</span><i data-lucide="arrow-right"></i></button>
-        </form>
-        <div class="login-security"><i data-lucide="lock-keyhole"></i><span>${supabaseConfigured ? 'Acesso protegido pelo Supabase' : 'Acesso local; configure o Supabase para sincronizar'}</span></div>
+            <div class="field">
+              <label for="password">Senha</label>
+              <div class="password-wrap">
+                <input id="password" name="password" class="input" type="password" placeholder="${creatingAccount ? 'Pelo menos 8 caracteres' : 'Digite sua senha'}" autocomplete="${creatingAccount ? 'new-password' : 'current-password'}" minlength="${creatingAccount ? 8 : 1}" required />
+                <button type="button" id="toggle-password" aria-label="Mostrar senha"><i data-lucide="eye"></i></button>
+              </div>
+            </div>
+            ${creatingAccount ? '<div class="field"><label for="password-confirm">Confirme a senha</label><input id="password-confirm" name="passwordConfirm" class="input" type="password" autocomplete="new-password" minlength="8" required /></div>' : ''}
+            <p id="login-error" class="login-error" role="alert">${escapeHTML(notice)}</p>
+            <button class="btn btn-primary login-submit" type="submit"><span>${creatingAccount ? 'Criar minha conta' : 'Entrar'}</span><i data-lucide="arrow-right"></i></button>
+          </form>
+          <button class="auth-mode-toggle" id="toggle-auth-mode" type="button">${creatingAccount ? 'Já tem uma conta? Entrar' : 'Ainda não tem conta? Criar conta'}</button>
+          <div class="login-security"><i data-lucide="lock-keyhole"></i><span>Seus dados ficam associados à sua conta.</span></div>
+        ` : `
+          <p class="login-error">O cadastro ainda não está configurado. O administrador precisa conectar o projeto Supabase no ambiente de publicação.</p>
+        `}
       </section>
-      <div class="login-caption">PAULA FRUTUOSO <span>•</span> ORGANIZAÇÃO COM LEVEZA</div>
+      <div class="login-caption">GESTÃO PF <span>•</span> VENDAS E FINANÇAS</div>
     </main>`;
 }

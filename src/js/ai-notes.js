@@ -116,11 +116,27 @@ function fileToBase64(file) {
 function explainAIError(error) {
   const message = String(error?.message || '');
   const code = String(error?.code || '');
-  if (message.includes('App Check') || message.includes('reCAPTCHA')) return message;
-  if (/api-not-enabled|firebasevertexai|PERMISSION_DENIED|403/i.test(`${code} ${message}`)) {
-    return 'O Firebase AI Logic ainda não está liberado para este projeto. No Firebase Console, abra AI Logic, escolha Gemini Developer API e conclua a ativação. Verifique também o App Check.';
+  const details = `${code} ${message}`;
+  const status = Number(error?.customData?.status || message.match(/\[(\d{3})(?:\s|])/i)?.[1]);
+  if (/API_KEY_INVALID|API key not valid/i.test(details)) {
+    return 'A chave de API Firebase configurada foi rejeitada. Em Configurações do projeto → Geral → Seus apps, copie o apiKey do app Web deste mesmo projeto para VITE_FIREBASE_API_KEY no .env.local. Não use uma chave Gemini, Supabase ou service_role. Confira também se as restrições da chave permitem Firebase AI Logic API (firebasevertexai.googleapis.com), salve e reinicie o Vite.';
   }
-  if (/quota|resource_exhausted|429/i.test(`${code} ${message}`)) return 'O limite de uso da IA foi atingido. Aguarde e confira cotas e faturamento no Google Cloud.';
-  if (/network|fetch|offline/i.test(message)) return 'Sem conexão com o serviço de IA. Confira sua internet e tente novamente.';
-  return `Não foi possível ler a anotação: ${message || 'erro desconhecido'}`;
+  if (/App Check token is invalid|invalid App Check token/i.test(details)) {
+    return 'O token de depuração do App Check não foi reconhecido. No console do navegador, copie o token atual exibido como “AppCheck debug token” e cadastre-o sem aspas em Firebase Console → App Check → Apps → app Web deste projeto → Manage debug tokens. Confirme que está no projeto vendapaulafrutuoso, salve, aguarde alguns minutos e recarregue o site. Não compartilhe o token.';
+  }
+  if (/App Check|reCAPTCHA|must enforce|deactivated/i.test(details)) {
+    return `O Firebase recusou a solicitação pelo App Check. Para desenvolvimento local, ative VITE_FIREBASE_APP_CHECK_DEBUG=true, registre no Firebase Console o token exibido no console do navegador e tente novamente. ${message}`;
+  }
+  if (/api-not-enabled|has not been used in project|Firebase AI Logic API.*(?:not enabled|disabled)/i.test(details)) {
+    return `A API do Firebase AI Logic não está habilitada neste projeto. No Firebase Console, abra AI Logic e conclua a configuração da Gemini Developer API. ${message}`;
+  }
+  if (/quota|resource_exhausted/i.test(details) || status === 429) return 'O limite de uso da IA foi atingido. Aguarde e confira cotas e faturamento no Google Cloud.';
+  if (/permission-denied|PERMISSION_DENIED/i.test(details) || status === 403) {
+    return `O Firebase negou o acesso à IA. Confira se a chave Firebase e o appId pertencem ao mesmo projeto, se AI Logic está habilitado e se o App Check está aceitando o app. Código: ${code || '403'}. Detalhe: ${message}`;
+  }
+  if (status) return `O serviço de IA respondeu com erro HTTP ${status}. Detalhe: ${message}`;
+  if (/network|failed to fetch|fetch failed|networkerror|load failed|offline|err_connection|err_name_not_resolved/i.test(`${code} ${message}`)) {
+    return `Não foi possível conectar ao serviço de IA. Confira a internet e se o navegador ou alguma extensão está bloqueando a conexão. Detalhe: ${message || code || 'falha de rede'}`;
+  }
+  return `Não foi possível ler a anotação: ${code ? `${code}: ` : ''}${message || 'erro desconhecido'}`;
 }

@@ -53,6 +53,8 @@
   .modal { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; }
   .modal-footer { position: sticky; bottom: 0; background: var(--glass-surface-strong); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .expense-sheet-card { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 13px; }
+  .expense-actions { width: 100%; }
+  .expense-actions .btn { flex: 1 1 160px; }
   .expense-sheet-icon { width: 40px; height: 40px; }
   .expense-sheet-total { grid-column: 2; grid-row: 2; }
   .expense-sheet-arrow { grid-column: 3; grid-row: 1 / span 2; }
@@ -61,6 +63,13 @@
   .expense-page-heading .btn { flex: 1 1 100%; }
   .expense-sheet-footer { flex-wrap: wrap; }
   .expense-sheet-footer .btn { flex: 1 1 150px; }
+  .service-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+  .service-summary { grid-template-columns: 1fr auto; align-items: center; }
+  .service-summary small { grid-column: 1; }
+  .service-summary strong { grid-column: 2; grid-row: 1 / span 2; font-size: 19px; }
+  .service-summary span { grid-column: 1; }
+  .profile-editor { align-items: flex-start; }
+  .profile-editor-fields .field { width: 100%; }
   .toast-container { left: 16px; right: 16px; bottom: 82px; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -78,6 +87,7 @@
   .login-intro { margin-bottom: 20px; }
   .login-card h1 { font-size: 34px; }
   .login-caption { bottom: 18px; font-size: 8px; letter-spacing: .13em; }
+  .profile-editor { flex-direction: column; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .login-card.login-glass { background: rgba(255, 249, 252, .92); }

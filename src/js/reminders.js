@@ -154,10 +154,10 @@ function downloadCalendarEvent({ title, description, start }) {
   const calendar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Paula Frutuoso//Lembretes//PT-BR',
+    'PRODID:-//Gestao PF//Lembretes//PT-BR',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:${crypto.randomUUID()}@paula-frutuoso.local`,
+    `UID:${crypto.randomUUID()}@gestao-pf.local`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(end)}`,

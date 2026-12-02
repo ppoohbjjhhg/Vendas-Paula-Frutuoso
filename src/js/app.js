@@ -5,9 +5,9 @@ import '../css/responsive.css';
 import '../css/themes.css';
 import { createIcons, icons } from 'lucide';
 
-import { hasPassword, setupPassword, login, isAuthenticated, logout, loginTemplate } from './auth.js';
+import { login, registerAccount, isAuthenticated, logout, loginTemplate } from './auth.js';
 import { Router } from './router.js';
-import { shellTemplate } from '../components/sidebar.js';
+import { shellTemplate, updateShellProfile } from '../components/sidebar.js';
 import { renderDashboard } from './dashboard.js';
 import { renderClients } from './clients.js';
 import { renderProducts } from './products.js';
@@ -18,7 +18,6 @@ import { renderReports } from './reports.js';
 import { renderSettings, applyTheme } from './settings.js';
 import { renderExpenses } from './expenses.js';
 import { startNotificationMonitor } from './notifications.js';
-import { captureNote, renderNotes } from './notes.js';
 import { initializeAnalyticsIfSupported } from './firebase.js';
 import { openGuide } from './guide.js';
 import { syncWithSupabase } from './database.js';
@@ -35,6 +34,10 @@ window.addEventListener('pf-supabase-sync-error', (event) => {
 });
 
 async function boot() {
+  if (!supabaseConfigured) {
+    await renderLogin();
+    return;
+  }
   if (!(await isAuthenticated())) {
     await renderLogin();
     return;
@@ -46,39 +49,49 @@ async function boot() {
       console.error('Não foi possível sincronizar com Supabase.', error);
     }
   }
-  renderApp();
+  await renderApp();
 }
 
-async function renderLogin() {
-  const isSetup = !(await hasPassword());
-  app.innerHTML = loginTemplate(isSetup);
+async function renderLogin(mode = 'login', notice = '') {
+  app.innerHTML = loginTemplate(mode, supabaseConfigured, notice);
   createIcons({ icons });
+  if (!supabaseConfigured) return;
 
   document.querySelector('#toggle-password')?.addEventListener('click', () => {
     const input = document.querySelector('#password');
     input.type = input.type === 'password' ? 'text' : 'password';
   });
+  document.querySelector('#toggle-auth-mode')?.addEventListener('click', () => {
+    renderLogin(mode === 'register' ? 'login' : 'register');
+  });
   document.querySelector('#login-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const password = document.querySelector('#password').value;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const email = String(fields.get('email') || '');
+    const password = String(fields.get('password') || '');
     const error = document.querySelector('#login-error');
     try {
-      if (isSetup) {
-        const confirmation = document.querySelector('#password-confirm').value;
-        if (password !== confirmation) throw new Error('As senhas não coincidem.');
-        await setupPassword(password);
+      if (mode === 'register') {
+        if (password !== fields.get('passwordConfirm')) throw new Error('As senhas não coincidem.');
+        const result = await registerAccount(email, password);
+        if (result.requiresEmailConfirmation) {
+          await renderLogin('login', 'Conta criada. Confirme seu e-mail pelo link enviado antes de entrar.');
+          return;
+        }
       } else {
-        await login(password);
+        await login(email, password);
       }
       await boot();
     } catch (err) {
-      error.textContent = err.message;
+      error.textContent = err.message || 'Não foi possível concluir. Tente novamente.';
     }
   });
 }
 
-function renderApp() {
-  app.innerHTML = shellTemplate('dashboard');
+async function renderApp() {
+  const profile = await database.get('profiles', 'profile');
+  app.innerHTML = shellTemplate('dashboard', profile);
   const page = document.querySelector('#page-content');
   const router = new Router(async (path) => {
     const route = path.replace(/^\/|\/$/g,'') || 'dashboard';
@@ -95,12 +108,15 @@ function renderApp() {
       case 'clients': await renderClients(page); break;
       case 'products': await renderProducts(page); break;
       case 'sales': await renderSales(page); break;
-      case 'notes': await renderNotes(page); break;
       case 'finance': await renderFinance(page); break;
       case 'reminders': await renderReminders(page); break;
       case 'reports': await renderReports(page); break;
-      case 'expenses': await renderExpenses(page, route.split('/')[1] ? decodeURIComponent(route.split('/')[1]) : ''); break;
-      case 'settings': renderSettings(page); break;
+      case 'expenses': {
+        const [, subroute = '', action = ''] = route.split('/');
+        await renderExpenses(page, decodeURIComponent(subroute), decodeURIComponent(action));
+        break;
+      }
+      case 'settings': await renderSettings(page); break;
       default: await renderDashboard(page);
     }
     createIcons({ icons });
@@ -115,7 +131,6 @@ function renderApp() {
       return;
     }
     const action = event.target.closest('[data-action]')?.dataset.action;
-    if (action === 'capture-note') captureNote();
     if (action === 'open-guide') {
       openGuide();
       app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
@@ -137,9 +152,13 @@ function renderApp() {
   startNotificationMonitor();
 }
 
+window.addEventListener('pf-profile-updated', (event) => {
+  updateShellProfile(app, event.detail);
+});
+
 function titleFor(route) {
   const baseRoute = route.split('/')[0];
-  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',notes:'Anotações',finance:'Contas a receber',expenses:'Gastos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Paula Frutuoso';
+  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Contas a receber',expenses:'Gastos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Gestão PF';
 }
 
 function closeMobileMenu() {

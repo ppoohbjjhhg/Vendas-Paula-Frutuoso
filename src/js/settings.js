@@ -16,8 +16,11 @@ export function applyTheme(theme){
   localStorage.setItem('pf-theme',theme||'classic');
 }
 
-export function renderSettings(container){
+export async function renderSettings(container){
   const active=localStorage.getItem('pf-theme')||'classic';
+  let profile=await database.get('profiles','profile');
+  const legacyData=await database.getLegacyDataSummary();
+  const legacyCount=Object.values(legacyData).reduce((total,count)=>total+count,0);
   const notificationStatus = notificationPermission();
   const notificationLabel = !notificationsSupported()
     ? 'Navegador não compatível'
@@ -28,6 +31,30 @@ export function renderSettings(container){
         : 'Desativadas';
   container.innerHTML=`
     <div class="page-heading"><div><h1>Configurações</h1><p>Personalize sua experiência.</p></div></div>
+    <section class="card panel settings-profile">
+      <div class="panel-header"><h2>Meu perfil</h2></div>
+      <form id="profile-form">
+        <div class="profile-editor">
+          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(profile?.avatarDataUrl || '/icons/app-icon-192.png')}" alt="Prévia da foto do perfil" />
+          <div class="profile-editor-fields">
+            <div class="field"><label for="profile-photo">Foto de perfil</label><input class="input" id="profile-photo" name="photo" type="file" accept="image/*" /></div>
+            <p class="profile-photo-help">Opcional. A foto será reduzida para guardar com seu perfil.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="profile-name">Nome</label><input class="input" id="profile-name" name="name" maxlength="80" autocomplete="name" value="${escapeHTML(profile?.name || '')}" required /></div>
+          <div class="field"><label for="profile-age">Idade</label><input class="input" id="profile-age" name="age" type="number" min="1" max="120" value="${profile?.age ? escapeHTML(profile.age) : ''}" required /></div>
+        </div>
+        <div class="modal-footer settings-profile-actions"><button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Salvar perfil</button></div>
+      </form>
+    </section>
+    ${legacyCount ? `
+      <section class="card panel">
+        <div class="panel-header"><h2>Dados anteriores neste aparelho</h2><span class="badge badge-neutral">${legacyCount}</span></div>
+        <p style="color:var(--text-secondary);font-size:13px">Encontramos registros antigos sem conta associada. Você pode transferi-los para a conta atual se reconhecer esses dados.</p>
+        <button class="btn btn-secondary" id="claim-legacy-data"><i data-lucide="folder-input"></i> Revisar e transferir dados</button>
+      </section>
+    ` : ''}
     <section class="card panel">
       <div class="panel-header"><h2>Tema</h2></div>
       <div class="shortcuts">${themes.map(([key,label])=>`<button class="shortcut theme-option ${active===key?'active':''}" data-theme="${key}"><span class="shortcut-icon"><i data-lucide="palette"></i></span><span>${label}</span></button>`).join('')}</div>
@@ -44,8 +71,79 @@ export function renderSettings(container){
       <button class="btn btn-danger" id="reset-data" style="margin-left:8px"><i data-lucide="trash-2"></i> Limpar dados</button>
     </section>`;
   updateCloudPanel(container);
+  const photoInput=container.querySelector('#profile-photo');
+  const avatarPreview=container.querySelector('#profile-avatar-preview');
+  let previewUrl='';
+  photoInput.addEventListener('change',()=>{
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    const file=photoInput.files?.[0];
+    if(!file)return;
+    previewUrl=URL.createObjectURL(file);
+    avatarPreview.src=previewUrl;
+  });
+  container.querySelector('#profile-form').addEventListener('submit',async(event)=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    if(!form.reportValidity())return;
+    const button=form.querySelector('[type="submit"]');
+    const fields=new FormData(form);
+    const name=String(fields.get('name')||'').trim();
+    const age=Number(fields.get('age'));
+    if(!name||!Number.isInteger(age)||age<1||age>120){
+      toast('Informe seu nome e uma idade válida.');
+      return;
+    }
+    button.disabled=true;
+    try{
+      const selectedPhoto=photoInput.files?.[0];
+      const avatarDataUrl=selectedPhoto
+        ? await resizeProfilePhoto(selectedPhoto)
+        : profile?.avatarDataUrl||'';
+      const saved=await database.put('profiles',{
+        ...(profile||{}),
+        id:'profile',
+        name,
+        age,
+        avatarDataUrl,
+      });
+      profile=saved;
+      window.dispatchEvent(new CustomEvent('pf-profile-updated',{detail:saved}));
+      toast('Perfil salvo');
+    }catch(error){
+      toast(`Não foi possível salvar o perfil: ${error.message}`);
+    }finally{
+      button.disabled=false;
+    }
+  });
   container.querySelectorAll('.theme-option').forEach((button)=>button.addEventListener('click',()=>{applyTheme(button.dataset.theme);container.querySelectorAll('.theme-option').forEach((item)=>item.classList.remove('active'));button.classList.add('active');}));
   container.querySelector('#export-data').addEventListener('click',exportData);
+  container.querySelector('#claim-legacy-data')?.addEventListener('click',()=>{
+    openModal(
+      'Transferir dados antigos?',
+      `Esta ação vai associar ${legacyCount} registro(s) sem conta à conta conectada e sincronizá-los com segurança. Continue apenas se reconhecer esses dados.`,
+      '<button class="btn btn-ghost" id="cancel-legacy-transfer">Cancelar</button><button class="btn btn-primary" id="confirm-legacy-transfer">Transferir dados</button>'
+    );
+    document.querySelector('#cancel-legacy-transfer').addEventListener('click',closeModal);
+    document.querySelector('#confirm-legacy-transfer').addEventListener('click',async(event)=>{
+      const button=event.currentTarget;
+      button.disabled=true;
+      try{
+        const transferred=await database.claimLegacyDataForCurrentUser();
+        closeModal();
+        if(!transferred){
+          toast('Não há dados antigos para transferir.');
+          await renderSettings(container);
+          createIcons({icons});
+          return;
+        }
+        toast(`${transferred} registro(s) transferido(s) para sua conta.`);
+        location.reload();
+      }catch(error){
+        toast(`Não foi possível transferir os dados: ${error.message}`);
+        button.disabled=false;
+      }
+    });
+  });
   container.querySelector('#sync-now').addEventListener('click',async(event)=>{
     const button=event.currentTarget;
     button.disabled=true;
@@ -63,20 +161,44 @@ export function renderSettings(container){
     try {
       await requestNotifications();
       toast('Notificações ativadas');
-      renderSettings(container);
+      await renderSettings(container);
       createIcons({ icons });
     } catch (error) { toast(error.message); }
   });
-  container.querySelector('#disable-notifications')?.addEventListener('click',()=>{
+  container.querySelector('#disable-notifications')?.addEventListener('click',async()=>{
     disableNotifications();
     toast('Notificações desativadas');
-    renderSettings(container);
+    await renderSettings(container);
     createIcons({ icons });
   });
   container.querySelector('#reset-data').addEventListener('click',()=>{
-    openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos, atividades, anotações e planilhas de gastos.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
+    openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos, serviços prestados, perfil e planilhas de gastos.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
     document.querySelector('#cancel-reset').addEventListener('click',closeModal);
-    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes','expense_sheets']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
+    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
+  });
+}
+
+async function resizeProfilePhoto(file){
+  if(!file.type.startsWith('image/'))throw new Error('Selecione um arquivo de imagem.');
+  const bitmap=await createImageBitmap(file);
+  let blob;
+  try{
+    const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Não foi possível preparar a foto.');
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    blob=await new Promise((resolve,reject)=>canvas.toBlob((value)=>value?resolve(value):reject(new Error('Não foi possível preparar a foto.')),'image/jpeg',0.78));
+  }finally{
+    bitmap.close();
+  }
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=()=>reject(reader.error||new Error('Não foi possível ler a foto.'));
+    reader.readAsDataURL(blob);
   });
 }
 
@@ -119,7 +241,7 @@ async function updateCloudPanel(container){
 }
 
 async function exportData(){
-  const stores=['clients','products','sales','payments','activities','notes','expense_sheets'];
+  const stores=['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles'];
   const data={};
   for(const store of stores)data[store]=await database.getAll(store);
   data.notes = await Promise.all(data.notes.map(async (note) => ({
@@ -128,7 +250,7 @@ async function exportData(){
     image: undefined,
   })));
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`paula-frutuoso-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);toast('Exportação criada');
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`gestao-pf-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);toast('Exportação criada');
 }
 
 function blobToDataURL(blob) {

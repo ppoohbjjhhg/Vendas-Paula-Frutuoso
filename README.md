@@ -1,6 +1,6 @@
-# Paula Frutuoso | Gestão de Vendas
+# PF Gestão de Vendas e Finanças
 
-ERP pessoal em PWA para gestão de clientes, produtos, vendas, pagamentos e pendências.
+Aplicativo universal em PWA para gestão de clientes, produtos, vendas, serviços, pagamentos e finanças.
 
 ## Executar
 
@@ -18,9 +18,11 @@ npm run preview
 
 ## Primeiro acesso
 
-Quando Supabase estiver configurado, crie a conta da administradora em **Authentication → Users** no painel Supabase. O app usa o e-mail guardado em `VITE_SUPABASE_LOGIN_EMAIL` sem exibi-lo na tela; a pessoa entra somente com a senha. Sem configuração Supabase, o app mantém o acesso local por senha.
+Cada pessoa cria sua própria conta com e-mail e senha pela tela inicial. O Supabase autentica as contas; a senha nunca é salva pelo app. Se a confirmação de e-mail estiver habilitada no Supabase, a pessoa confirma o endereço antes de entrar.
 
-Os dados são salvos primeiro no IndexedDB deste aparelho. Com Supabase configurado e conectado, alterações são sincronizadas à nuvem; a cópia local permite continuar trabalhando sem conexão. Use **Configurações → Dados → Exportar dados** para manter um backup independente.
+Os dados são salvos localmente em um espaço separado por conta e sincronizados com Supabase quando conectado. O banco restringe cada conta aos próprios registros por RLS. Use **Configurações → Dados → Exportar dados** para manter um backup independente.
+
+Registros locais criados antes da atualização e ainda não sincronizados não são associados automaticamente a uma conta, para evitar que outra pessoa no mesmo aparelho receba esses dados. Se existirem, **Configurações** mostrará a opção de transferi-los para a conta atual após confirmação.
 
 ## Recursos
 
@@ -28,30 +30,18 @@ Os dados são salvos primeiro no IndexedDB deste aparelho. Com Supabase configur
 - Vendas com atualização opcional de estoque
 - Contas a receber, pagamentos e vencimentos
 - Planilhas de gastos separadas com categorias e total automático
+- Registro de serviços prestados com clientes, valores, pagamentos e pendências
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
 - Cinco temas personalizáveis
 - Interface Liquid Glass com superfícies translúcidas, brilho sutil e suporte ao tema escuro
 - PWA instalável com service worker
 
-## Fotografar anotações
+## Serviços prestados e gastos
 
-Use **Registrar anotação** no cabeçalho ou no início. Em celulares compatíveis, o botão abre a câmera traseira; depois da foto, confira a prévia e escolha **Guardar anotação** ou **Guardar e ler com IA**. A leitura pede autorização explícita antes de enviar a foto ao Gemini e permite revisar os dados antes de salvar. As imagens ficam no IndexedDB deste navegador e, com Supabase configurado, também sincronizam no bucket privado; aparecem na página **Anotações** e entram no JSON de exportação. O acesso à câmera requer HTTPS (ou `localhost`) e permissão do navegador.
+Na aba **Gastos**, crie planilhas para despesas domésticas/comerciais e use **Serviços prestados** para registrar data, cliente, descrição do atendimento e valor. Todo novo serviço começa como **Pendente**; use **Dar baixa** quando receber. O resumo mostra o total dos serviços, o valor recebido e o saldo a receber. É possível editar, excluir e filtrar os registros por situação.
 
-### Configurar a transcrição com IA
-
-O botão **Ler com IA** usa Firebase AI Logic e Gemini. Antes do primeiro uso, configure no Firebase Console:
-
-1. Abra Firebase Console → projeto → **AI Logic** → **Get started** e habilite **Gemini Developer API**. Confira termos, cotas e preços exibidos pelo Console.
-2. No Google Cloud Console, abra **Fraud Defense → reCAPTCHA** e crie uma chave Web baseada em pontuação (reCAPTCHA Enterprise) para os domínios de desenvolvimento e produção. Deixe o desafio com caixa desmarcado.
-3. No Firebase Console, abra **App Check**, registre o app Web usando o provedor **reCAPTCHA Enterprise** e informe a chave criada no Google Cloud.
-4. Adicione a site key a `VITE_FIREBASE_APP_CHECK_SITE_KEY` no `.env.local` local e às variáveis do ambiente de deploy; reinicie o Vite depois de editar o arquivo. Ative enforcement do App Check para Firebase AI Logic depois de validar o token no app.
-5. No site, depois de fotografar, escolha **Guardar e ler com IA** ou, para uma foto já salva, abra **Anotações → Ler com IA**. Leia o aviso e marque a autorização antes do envio ao Google Gemini.
-6. Confira e corrija os campos sugeridos. Uma data sem ano explícito exige que a pessoa escolha o ano. Marque a confirmação e clique **Confirmar e salvar** para criar cliente/dívida.
-
-**Atenção a dados pessoais:** com Supabase configurado, dados de clientes, vendas e fotos de anotações são sincronizados para o projeto Supabase em uma tabela protegida por RLS e um bucket privado. Quando a pessoa também autoriza a transcrição, uma cópia da foto é enviada ao Google Gemini via Firebase AI Logic. Revise as políticas dos serviços antes de ativá-los.
-
-Sem a configuração do Supabase, os dados permanecem apenas neste navegador e não aparecem em outros aparelhos. O app combina autenticação e sincronização Supabase com a IA do Firebase AI Logic.
+Os registros são salvos localmente e sincronizados com Supabase quando configurado. No Supabase, execute todas as migrações em ordem para habilitar serviços prestados e perfis.
 
 ### Guia no aplicativo
 
@@ -64,13 +54,13 @@ Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. 
 ## Configurar o Supabase
 
 1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
-2. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela, as políticas RLS, o bucket privado para fotos e habilitam a sincronização das planilhas de gastos.
-3. Em **Authentication → Users**, crie a conta de Paula com e-mail e senha. Confirme a conta se o projeto exigir.
-4. Copie a URL do projeto, a chave pública (anon/publishable) e o e-mail da conta para `.env.local`, usando os nomes de `.env.example`. Nunca use a chave `service_role` no app.
-5. Reinicie `npm run dev`. Entre com a senha configurada no usuário Supabase; o e-mail é lido da configuração e não aparece na tela. A primeira sincronização combina os dados locais existentes com a nuvem.
+2. Em **Authentication → Providers**, habilite o provedor de e-mail e senha. Configure a URL do site e as URLs de redirecionamento em **Authentication → URL Configuration** para desenvolvimento e produção.
+3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela protegida por RLS e autorizam os registros de serviços prestados e perfil.
+4. Copie a URL do projeto e a chave pública (anon/publishable) para `.env.local`, usando `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` conforme `.env.example`. Nunca use a chave `service_role` no app.
+5. Reinicie `npm run dev`. Cada pessoa poderá escolher **Criar conta** na tela inicial; depois do primeiro acesso, configure nome, idade e foto em **Configurações → Meu perfil**.
 
-As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Cada conta só acessa os próprios registros; as fotos ficam no bucket privado `note-images`. Planilhas e lançamentos de gastos entram na exportação JSON. Mantenha exportações periódicas de backup.
+As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Planilhas, gastos, serviços prestados e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
 
 ## Firebase AI Logic
 
-O Firebase é mantido somente para Analytics e a transcrição opcional com Gemini em `src/js/firebase.js`. Para habilitar a IA, siga a seção de transcrição acima e configure `VITE_FIREBASE_*` conforme `.env.example`.
+A tela de digitalização/leitura por IA foi removida da interface. Os módulos relacionados (`src/js/notes.js`, `src/js/ai-notes.js`, `src/js/firebase.js`) e as variáveis de configuração foram mantidos no projeto para uma possível retomada futura; eles não são acessíveis pela navegação atual.

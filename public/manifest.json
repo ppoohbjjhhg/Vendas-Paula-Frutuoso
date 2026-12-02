@@ -1,7 +1,7 @@
 {
-  "name": "Paula Frutuoso | Gestão de Vendas",
-  "short_name": "Paula Frutuoso",
-  "description": "ERP pessoal para gestão de vendas",
+  "name": "PF Gestão de Vendas e Finanças",
+  "short_name": "Gestão PF",
+  "description": "Gestão de vendas e finanças para o seu negócio",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFF9FB",

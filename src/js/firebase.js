@@ -17,6 +17,8 @@ export const firebaseApp = missingConfig.length
   ? null
   : (getApps().length ? getApp() : initializeApp(firebaseConfig));
 
+const useDebugAppCheck = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_APP_CHECK_DEBUG === 'true';
+
 function requireFirebaseApp() {
   if (!firebaseApp) {
     throw new Error(`Firebase não configurado. Faltam: ${missingConfig.join(', ')}. Configure .env.local para usar a leitura por IA.`);
@@ -27,13 +29,15 @@ function requireFirebaseApp() {
 let appCheckPromise;
 export async function initializeAppCheck() {
   const app = requireFirebaseApp();
+  if (useDebugAppCheck) {
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
   const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY;
-  if (!siteKey) {
+  if (!siteKey && !useDebugAppCheck) {
     if (import.meta.env.PROD) {
       throw new Error('Proteção App Check ainda não configurada. Cadastre uma chave reCAPTCHA Enterprise nas configurações do app.');
     }
-    console.warn('Firebase App Check sem chave: configure reCAPTCHA Enterprise antes de publicar.');
-    return null;
+    throw new Error('App Check precisa estar configurado para usar a IA. Em desenvolvimento, defina VITE_FIREBASE_APP_CHECK_DEBUG=true e registre o token de depuração no Firebase Console.');
   }
   if (!appCheckPromise) {
     appCheckPromise = import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>

@@ -1,3 +1,5 @@
+import { escapeHTML } from '../js/utils.js';
+
 const sections = [
   {
     label: 'Cadastros',
@@ -11,7 +13,6 @@ const sections = [
       ['sales', 'shopping-bag', 'Vendas'],
       ['expenses', 'receipt-text', 'Gastos'],
       ['finance', 'wallet-cards', 'Contas a receber'],
-      ['notes', 'notebook-pen', 'Anotações'],
     ],
   },
   {
@@ -54,7 +55,19 @@ function headerMenu() {
   </details>`;
 }
 
-export function shellTemplate(active) {
+export function updateShellProfile(root, profile = {}) {
+  const name = profile?.name?.trim() || 'Gestão PF';
+  const avatar = profile?.avatarDataUrl || '/icons/app-icon-192.png';
+  root.querySelectorAll('[data-profile-avatar]').forEach((image) => {
+    image.src = avatar;
+    image.alt = profile?.name ? `Foto de ${name}` : 'Gestão PF';
+  });
+  root.querySelectorAll('[data-profile-name]').forEach((element) => { element.textContent = name; });
+}
+
+export function shellTemplate(active, profile = {}) {
+  const name = escapeHTML(profile?.name?.trim() || 'Gestão PF');
+  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/app-icon-192.png');
   const quickRoutes = [
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],
@@ -64,17 +77,17 @@ export function shellTemplate(active) {
   return `
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="brand"><img class="profile-photo" src="/images/paula-profile.jpg" alt="Foto de Paula Frutuoso" /><div><div class="brand-name">PAULA FRUTUOSO</div><div class="brand-sub">Gestão de Vendas</div></div></div>
+        <div class="brand"><img class="profile-photo" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Gestão PF'}" /><div><div class="brand-name" data-profile-name>${name}</div><div class="brand-sub">Vendas e finanças</div></div></div>
         <nav class="nav-list" aria-label="Navegação principal">${sectionMenu(active)}</nav>
       </aside>
       <main class="main">
         <header class="topbar">
           <div class="topbar-title" id="topbar-title"></div>
-          <div class="topbar-actions"><button class="btn btn-primary note-capture-button" data-action="capture-note"><i data-lucide="camera"></i> Registrar anotação</button>${headerMenu()}</div>
+          <div class="topbar-actions">${headerMenu()}</div>
         </header>
         <header class="mobile-header">
-          <div class="mobile-brand"><img class="profile-photo profile-photo-mobile" src="/images/paula-profile.jpg" alt="Foto de Paula Frutuoso" /><span>PAULA FRUTUOSO</span></div>
-          <div class="mobile-header-actions"><button class="icon-button note-capture-icon" data-action="capture-note" aria-label="Registrar anotação"><i data-lucide="camera"></i></button>${headerMenu()}</div>
+          <div class="mobile-brand"><img class="profile-photo profile-photo-mobile" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Gestão PF'}" /><span data-profile-name>${name}</span></div>
+          <div class="mobile-header-actions">${headerMenu()}</div>
         </header>
         <div class="mobile-menu-panel" id="mobile-menu" hidden>
           <div class="mobile-menu-heading"><strong>Menu</strong><button class="icon-button" data-action="close-mobile-menu" aria-label="Fechar menu"><i data-lucide="x"></i></button></div>

@@ -1,13 +1,13 @@
 import { database } from './database.js';
-import { formatMoney, formatDate, greeting, todayISO } from './utils.js';
+import { formatMoney, formatDate, greeting, todayISO, escapeHTML } from './utils.js';
 import { openModal } from './modal.js';
 import { clientForm } from './clients.js';
 import { saleForm } from './sales.js';
 import { paymentForm } from './finance.js';
 
 export async function renderDashboard(container) {
-  const [clients, sales, payments, activities] = await Promise.all([
-    database.getAll('clients'), database.getAll('sales'), database.getAll('payments'), database.getAll('activities')
+  const [clients, sales, payments, activities, profile] = await Promise.all([
+    database.getAll('clients'), database.getAll('sales'), database.getAll('payments'), database.getAll('activities'), database.get('profiles', 'profile')
   ]);
   const currentMonth = todayISO().slice(0, 7);
   const monthSales = sales.filter((sale) => (sale.date || '').startsWith(currentMonth));
@@ -21,14 +21,14 @@ export async function renderDashboard(container) {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5);
 
   container.innerHTML = `
-    <div class="page-heading"><div><h1>${greeting()}, Paula!</h1><p>Acompanhe seu negócio em um só lugar.</p></div></div>
-    <button class="card note-hero" data-action="capture-note"><span class="note-hero-icon"><i data-lucide="camera"></i></span><span class="note-hero-copy"><strong>Registrar anotação</strong><small>Fotografe suas notas para organizar depois</small></span><i class="note-hero-arrow" data-lucide="arrow-up-right"></i></button>
+    <div class="page-heading"><div><h1>${greeting()}${profile?.name ? `, ${escapeHTML(profile.name)}` : ''}!</h1><p>Acompanhe seu negócio em um só lugar.</p></div></div>
     <details class="card quick-actions">
       <summary><i data-lucide="zap"></i><span>Ações rápidas</span><small>Toque para abrir</small><i class="quick-actions-chevron" data-lucide="chevron-down"></i></summary>
       <section class="shortcuts">
         <button class="shortcut" data-action="new-client"><span class="shortcut-icon"><i data-lucide="user-plus"></i></span><span>Novo cliente</span></button>
         <button class="shortcut" data-action="new-sale"><span class="shortcut-icon"><i data-lucide="shopping-bag"></i></span><span>Nova venda</span></button>
         <button class="shortcut" data-action="payment"><span class="shortcut-icon"><i data-lucide="circle-dollar-sign"></i></span><span>Registrar pagamento</span></button>
+        <button class="shortcut" data-route="expenses/services/new"><span class="shortcut-icon"><i data-lucide="scissors"></i></span><span>Novo serviço</span></button>
         <button class="shortcut" data-route="expenses"><span class="shortcut-icon"><i data-lucide="receipt-text"></i></span><span>Planilha de gastos</span></button>
       </section>
     </details>

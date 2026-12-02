@@ -1,8 +1,8 @@
 import { getSupabaseClient, supabaseConfigured } from './supabase.js';
 
 const DB_NAME = 'paula-frutuoso-db';
-const DB_VERSION = 4;
-const CLOUD_STORES = ['clients', 'products', 'sales', 'payments', 'activities', 'notes', 'expense_sheets'];
+const DB_VERSION = 6;
+const CLOUD_STORES = ['clients', 'products', 'sales', 'payments', 'activities', 'notes', 'expense_sheets', 'service_records', 'profiles'];
 const NOTE_IMAGE_BUCKET = 'note-images';
 const CLOUD_STATUS_KEY = 'pf-supabase-status';
 let dbPromise;
@@ -40,7 +40,7 @@ function runTransaction(storeNames, action) {
   }));
 }
 
-function readAll(storeName) {
+function readAllRaw(storeName) {
   return openDB().then((db) => new Promise((resolve, reject) => {
     const request = db.transaction(storeName, 'readonly').objectStore(storeName).getAll();
     request.onsuccess = () => resolve(request.result);
@@ -48,7 +48,7 @@ function readAll(storeName) {
   }));
 }
 
-function readOne(storeName, id) {
+function readOneRaw(storeName, id) {
   return openDB().then((db) => new Promise((resolve, reject) => {
     const request = db.transaction(storeName, 'readonly').objectStore(storeName).get(id);
     request.onsuccess = () => resolve(request.result);
@@ -64,9 +64,43 @@ async function currentUser() {
   return data.session?.user || null;
 }
 
-function syncQueueEntry(storeName, recordId, value, deleted = false) {
+async function localOwnerId(storeName) {
+  if (!CLOUD_STORES.includes(storeName)) return null;
+  if (!supabaseConfigured) return 'local';
+  const user = await currentUser();
+  if (!user) throw new Error('Entre na sua conta para acessar estes dados.');
+  return user.id;
+}
+
+function localRecordKey(ownerId, storeName, recordId) {
+  return `${ownerId}:${storeName}:${recordId}`;
+}
+
+function fromLocalRecord(storeName, record) {
+  if (!CLOUD_STORES.includes(storeName)) return record;
+  if (!record?.recordId) return null;
+  const { ownerId, recordId, ...value } = record;
+  return { ...value, id: recordId };
+}
+
+async function readAllForOwner(storeName, ownerId) {
+  const rows = await readAllRaw(storeName);
+  if (!CLOUD_STORES.includes(storeName)) return rows;
+  return rows.filter((row) => row.ownerId === ownerId)
+    .map((row) => fromLocalRecord(storeName, row))
+    .filter(Boolean);
+}
+
+async function readOneForOwner(storeName, recordId, ownerId) {
+  if (!CLOUD_STORES.includes(storeName)) return readOneRaw(storeName, recordId);
+  const row = await readOneRaw(storeName, localRecordKey(ownerId, storeName, recordId));
+  return row?.ownerId === ownerId ? fromLocalRecord(storeName, row) : null;
+}
+
+function syncQueueEntry(storeName, recordId, value, ownerId, deleted = false) {
   return {
-    id: `${storeName}:${recordId}`,
+    id: `${ownerId}:${storeName}:${recordId}`,
+    ownerId,
     storeName,
     recordId,
     payload: deleted ? null : value,
@@ -75,22 +109,26 @@ function syncQueueEntry(storeName, recordId, value, deleted = false) {
   };
 }
 
-function saveLocalStatus(state, error = '') {
-  const previous = readSavedStatus();
+function statusStorageKey(ownerId = '') {
+  return ownerId ? `${CLOUD_STATUS_KEY}:${ownerId}` : CLOUD_STATUS_KEY;
+}
+
+function saveLocalStatus(state, error = '', ownerId = '') {
+  const previous = readSavedStatus(ownerId);
   const status = {
     state,
     message: error,
     updatedAt: new Date().toISOString(),
     lastSyncedAt: state === 'synced' ? new Date().toISOString() : previous?.lastSyncedAt || '',
   };
-  localStorage.setItem(CLOUD_STATUS_KEY, JSON.stringify(status));
-  window.dispatchEvent(new CustomEvent('pf-supabase-sync-status', { detail: status }));
+  localStorage.setItem(statusStorageKey(ownerId), JSON.stringify(status));
+  window.dispatchEvent(new CustomEvent('pf-supabase-sync-status', { detail: { ...status, ownerId } }));
   return status;
 }
 
-function readSavedStatus() {
+function readSavedStatus(ownerId = '') {
   try {
-    return JSON.parse(localStorage.getItem(CLOUD_STATUS_KEY) || 'null');
+    return JSON.parse(localStorage.getItem(statusStorageKey(ownerId)) || 'null');
   } catch {
     return null;
   }
@@ -100,10 +138,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', scheduleQueuePush);
 }
 
-function reportSyncError(error) {
+function reportSyncError(error, ownerId = '') {
   const message = error?.message || 'Erro desconhecido ao sincronizar.';
-  saveLocalStatus('error', message);
-  window.dispatchEvent(new CustomEvent('pf-supabase-sync-error', { detail: { message } }));
+  saveLocalStatus('error', message, ownerId);
+  window.dispatchEvent(new CustomEvent('pf-supabase-sync-error', { detail: { message, ownerId } }));
 }
 
 function recordTimestamp(value) {
@@ -119,12 +157,16 @@ function withRecordTimestamp(value) {
   return { ...value, updatedAt };
 }
 
-async function writeLocalValue(storeName, value) {
-  await runTransaction([storeName], (tx) => tx.objectStore(storeName).put(value));
+async function writeLocalValue(storeName, value, ownerId) {
+  const storedValue = CLOUD_STORES.includes(storeName)
+    ? { ...value, id: localRecordKey(ownerId, storeName, value.id), recordId: value.id, ownerId }
+    : value;
+  await runTransaction([storeName], (tx) => tx.objectStore(storeName).put(storedValue));
 }
 
-async function deleteLocalValue(storeName, id) {
-  await runTransaction([storeName], (tx) => tx.objectStore(storeName).delete(id));
+async function deleteLocalValue(storeName, id, ownerId) {
+  const localId = CLOUD_STORES.includes(storeName) ? localRecordKey(ownerId, storeName, id) : id;
+  await runTransaction([storeName], (tx) => tx.objectStore(storeName).delete(localId));
 }
 
 async function upsertCloudRecord(userId, storeName, value) {
@@ -189,7 +231,7 @@ async function pushPendingQueue(userId) {
   if (queuePushPromise) return queuePushPromise;
   queuePushPromise = (async () => {
     while (true) {
-      const operations = await readAll('sync_queue');
+      const operations = (await readAllRaw('sync_queue')).filter((operation) => operation.ownerId === userId);
       if (!operations.length) return;
       for (const operation of operations) {
         await resolveQueuedOperation(userId, operation);
@@ -207,7 +249,8 @@ async function pushPendingQueue(userId) {
 async function drainPendingQueue(userId) {
   while (true) {
     await pushPendingQueue(userId);
-    if (!(await readAll('sync_queue')).length) return;
+    const pending = (await readAllRaw('sync_queue')).some((operation) => operation.ownerId === userId);
+    if (!pending) return;
   }
 }
 
@@ -224,8 +267,8 @@ async function resolveQueuedOperation(userId, operation) {
   const localTimestamp = Date.parse(operation.updatedAt || operation.payload?.updatedAt || '') || 0;
   const remoteTimestamp = Date.parse(remote?.updated_at || remote?.payload?.updatedAt || '') || 0;
   if (remote && remoteTimestamp > localTimestamp) {
-    if (remote.deleted) await deleteLocalValue(operation.storeName, operation.recordId);
-    else await writeLocalValue(operation.storeName, await hydrateCloudRecord(remote));
+    if (remote.deleted) await deleteLocalValue(operation.storeName, operation.recordId, userId);
+    else await writeLocalValue(operation.storeName, await hydrateCloudRecord(remote), userId);
     return;
   }
 
@@ -238,8 +281,12 @@ function scheduleQueuePush() {
   currentUser()
     .then(async (user) => {
       if (!user) return;
-      await drainPendingQueue(user.id);
-      saveLocalStatus('synced');
+      try {
+        await drainPendingQueue(user.id);
+        saveLocalStatus('synced', '', user.id);
+      } catch (error) {
+        reportSyncError(error, user.id);
+      }
     })
     .catch(reportSyncError);
 }
@@ -259,9 +306,12 @@ async function hydrateCloudRecord(row) {
 
 async function getCloudStatus() {
   if (!supabaseConfigured) return { state: 'not-configured', pending: 0, lastSyncedAt: '' };
-  const [user, pending] = await Promise.all([currentUser(), readAll('sync_queue')]);
-  const saved = readSavedStatus();
-  if (!user) return { state: 'signed-out', pending: pending.length, lastSyncedAt: saved?.lastSyncedAt || '' };
+  const user = await currentUser();
+  if (!user) return { state: 'signed-out', pending: 0, lastSyncedAt: '' };
+  const [pending, saved] = await Promise.all([
+    readAllRaw('sync_queue').then((operations) => operations.filter((operation) => operation.ownerId === user.id)),
+    Promise.resolve(readSavedStatus(user.id)),
+  ]);
   return {
     state: pending.length ? 'pending' : saved?.state || 'ready',
     pending: pending.length,
@@ -271,11 +321,13 @@ async function getCloudStatus() {
 }
 
 async function syncWithSupabase() {
+  let ownerId = '';
   try {
     if (!supabaseConfigured) throw new Error('Configure o projeto Supabase no arquivo .env.local primeiro.');
     const user = await currentUser();
     if (!user) throw new Error('Entre na sua conta antes de sincronizar com o Supabase.');
-    saveLocalStatus('syncing');
+    ownerId = user.id;
+    saveLocalStatus('syncing', '', ownerId);
     await drainPendingQueue(user.id);
     const remoteRows = await fetchCloudRecords(user.id);
 
@@ -287,7 +339,7 @@ async function syncWithSupabase() {
     }
 
     for (const storeName of CLOUD_STORES) {
-      const localRows = await readAll(storeName);
+      const localRows = await readAllForOwner(storeName, user.id);
       const localById = new Map(localRows.map((row) => [row.id, row]));
       const remoteById = remoteByStore.get(storeName);
       const ids = new Set([...localById.keys(), ...remoteById.keys()]);
@@ -297,7 +349,7 @@ async function syncWithSupabase() {
         const remote = remoteById.get(id);
         if (!remote) {
           const value = withRecordTimestamp(local);
-          await writeLocalValue(storeName, value);
+          await writeLocalValue(storeName, value, user.id);
           await upsertCloudRecord(user.id, storeName, value);
           continue;
         }
@@ -306,23 +358,65 @@ async function syncWithSupabase() {
         const localTimestamp = recordTimestamp(local);
         if (local && localTimestamp > remoteTimestamp) {
           const value = withRecordTimestamp(local);
-          await writeLocalValue(storeName, value);
+          await writeLocalValue(storeName, value, user.id);
           await upsertCloudRecord(user.id, storeName, value);
         } else if (remote.deleted) {
-          if (local) await deleteLocalValue(storeName, id);
+          if (local) await deleteLocalValue(storeName, id, user.id);
         } else {
           const value = await hydrateCloudRecord(remote);
-          await writeLocalValue(storeName, value);
+          await writeLocalValue(storeName, value, user.id);
         }
       }
     }
 
-    saveLocalStatus('synced');
+    saveLocalStatus('synced', '', ownerId);
     return getCloudStatus();
   } catch (error) {
-    reportSyncError(error);
+    reportSyncError(error, ownerId);
     throw error;
   }
+}
+
+async function getLegacyDataSummary() {
+  const counts = await Promise.all(CLOUD_STORES.map(async (storeName) => {
+    const rows = await readAllRaw(storeName);
+    return [storeName, rows.filter((row) => row?.id != null && !row.ownerId && !row.recordId).length];
+  }));
+  return Object.fromEntries(counts.filter(([, count]) => count > 0));
+}
+
+async function claimLegacyDataForCurrentUser() {
+  const user = await currentUser();
+  if (!user) throw new Error('Entre na sua conta antes de transferir os dados antigos.');
+  let total = 0;
+
+  for (const storeName of CLOUD_STORES) {
+    const rows = await readAllRaw(storeName);
+    const existingIds = new Set(rows.map((row) => row.id));
+    const legacyRows = rows.filter((row) => row?.id != null && !row.ownerId && !row.recordId)
+      .filter((row) => !existingIds.has(localRecordKey(user.id, storeName, String(row.id))));
+    if (!legacyRows.length) continue;
+
+    await runTransaction([storeName, 'sync_queue'], (tx) => {
+      const store = tx.objectStore(storeName);
+      const queueStore = tx.objectStore('sync_queue');
+      legacyRows.forEach((row) => {
+        const value = withRecordTimestamp({ ...row, id: String(row.id) });
+        store.delete(row.id);
+        store.put({
+          ...value,
+          id: localRecordKey(user.id, storeName, value.id),
+          recordId: value.id,
+          ownerId: user.id,
+        });
+        queueStore.put(syncQueueEntry(storeName, value.id, value, user.id));
+      });
+    });
+    total += legacyRows.length;
+  }
+
+  if (total) scheduleQueuePush();
+  return total;
 }
 
 async function fetchCloudRecords(userId) {
@@ -343,18 +437,25 @@ async function fetchCloudRecords(userId) {
 export const database = {
   async batch(operations) {
     if (!operations.length) return [];
+    const cloudOperation = operations.find(({ store }) => CLOUD_STORES.includes(store));
+    const ownerId = cloudOperation ? await localOwnerId(cloudOperation.store) : null;
     const values = operations.map(({ value }) => ({
       ...value,
       id: value.id || crypto.randomUUID(),
       updatedAt: new Date().toISOString(),
     }));
+    const storedValues = operations.map(({ store }, index) => (
+      CLOUD_STORES.includes(store)
+        ? { ...values[index], id: localRecordKey(ownerId, store, values[index].id), recordId: values[index].id, ownerId }
+        : values[index]
+    ));
     const queue = supabaseConfigured ? operations.flatMap(({ store }, index) => (
-      CLOUD_STORES.includes(store) ? [syncQueueEntry(store, values[index].id, values[index])] : []
+      CLOUD_STORES.includes(store) ? [syncQueueEntry(store, values[index].id, values[index], ownerId)] : []
     )) : [];
     await runTransaction(
       [...operations.map(({ store }) => store), ...(queue.length ? ['sync_queue'] : [])],
       (tx) => {
-        operations.forEach(({ store }, index) => tx.objectStore(store).put(values[index]));
+        operations.forEach(({ store }, index) => tx.objectStore(store).put(storedValues[index]));
         queue.forEach((entry) => tx.objectStore('sync_queue').put(entry));
       }
     );
@@ -362,24 +463,32 @@ export const database = {
     return values;
   },
   async getAll(storeName) {
-    return readAll(storeName);
+    if (!CLOUD_STORES.includes(storeName)) return readAllRaw(storeName);
+    const ownerId = await localOwnerId(storeName);
+    return readAllForOwner(storeName, ownerId);
   },
   async get(storeName, id) {
-    return readOne(storeName, id);
+    if (!CLOUD_STORES.includes(storeName)) return readOneRaw(storeName, id);
+    const ownerId = await localOwnerId(storeName);
+    return readOneForOwner(storeName, id, ownerId);
   },
   async put(storeName, value) {
+    const ownerId = CLOUD_STORES.includes(storeName) ? await localOwnerId(storeName) : null;
     const saved = {
       ...value,
       id: value.id || crypto.randomUUID(),
       updatedAt: new Date().toISOString(),
     };
+    const storedValue = CLOUD_STORES.includes(storeName)
+      ? { ...saved, id: localRecordKey(ownerId, storeName, saved.id), recordId: saved.id, ownerId }
+      : saved;
     const queue = supabaseConfigured && CLOUD_STORES.includes(storeName)
-      ? [syncQueueEntry(storeName, saved.id, saved)]
+      ? [syncQueueEntry(storeName, saved.id, saved, ownerId)]
       : [];
     await runTransaction(
       [storeName, ...(queue.length ? ['sync_queue'] : [])],
       (tx) => {
-        tx.objectStore(storeName).put(saved);
+        tx.objectStore(storeName).put(storedValue);
         queue.forEach((entry) => tx.objectStore('sync_queue').put(entry));
       }
     );
@@ -387,18 +496,22 @@ export const database = {
     return saved;
   },
   async delete(storeName, id) {
+    const ownerId = CLOUD_STORES.includes(storeName) ? await localOwnerId(storeName) : null;
     const queue = supabaseConfigured && CLOUD_STORES.includes(storeName)
-      ? [syncQueueEntry(storeName, id, { updatedAt: new Date().toISOString() }, true)]
+      ? [syncQueueEntry(storeName, id, { updatedAt: new Date().toISOString() }, ownerId, true)]
       : [];
     await runTransaction(
       [storeName, ...(queue.length ? ['sync_queue'] : [])],
       (tx) => {
-        tx.objectStore(storeName).delete(id);
+        const localId = CLOUD_STORES.includes(storeName) ? localRecordKey(ownerId, storeName, id) : id;
+        tx.objectStore(storeName).delete(localId);
         queue.forEach((entry) => tx.objectStore('sync_queue').put(entry));
       }
     );
     if (queue.length) scheduleQueuePush();
   },
+  getLegacyDataSummary,
+  claimLegacyDataForCurrentUser,
 };
 
 export { getCloudStatus, syncWithSupabase };
