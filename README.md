@@ -27,6 +27,7 @@ Os dados são salvos primeiro no IndexedDB deste aparelho. Com Supabase configur
 - Clientes, produtos e catálogo com pesquisa
 - Vendas com atualização opcional de estoque
 - Contas a receber, pagamentos e vencimentos
+- Planilhas de gastos separadas com categorias e total automático
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
 - Cinco temas personalizáveis
@@ -63,12 +64,12 @@ Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. 
 ## Configurar o Supabase
 
 1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
-2. No **SQL Editor**, execute o arquivo [20261130000000_create_app_records.sql](./supabase/migrations/20261130000000_create_app_records.sql). Ele cria a tabela, as políticas RLS e o bucket privado para fotos.
+2. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela, as políticas RLS, o bucket privado para fotos e habilitam a sincronização das planilhas de gastos.
 3. Em **Authentication → Users**, crie a conta de Paula com e-mail e senha. Confirme a conta se o projeto exigir.
 4. Copie a URL do projeto, a chave pública (anon/publishable) e o e-mail da conta para `.env.local`, usando os nomes de `.env.example`. Nunca use a chave `service_role` no app.
 5. Reinicie `npm run dev`. Entre com a senha configurada no usuário Supabase; o e-mail é lido da configuração e não aparece na tela. A primeira sincronização combina os dados locais existentes com a nuvem.
 
-As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Cada conta só acessa os próprios registros; as fotos ficam no bucket privado `note-images`. Mantenha exportações periódicas de backup.
+As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Cada conta só acessa os próprios registros; as fotos ficam no bucket privado `note-images`. Planilhas e lançamentos de gastos entram na exportação JSON. Mantenha exportações periódicas de backup.
 
 ## Firebase AI Logic
 

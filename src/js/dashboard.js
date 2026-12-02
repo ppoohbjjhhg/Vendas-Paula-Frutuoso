@@ -23,12 +23,15 @@ export async function renderDashboard(container) {
   container.innerHTML = `
     <div class="page-heading"><div><h1>${greeting()}, Paula!</h1><p>Acompanhe seu negócio em um só lugar.</p></div></div>
     <button class="card note-hero" data-action="capture-note"><span class="note-hero-icon"><i data-lucide="camera"></i></span><span class="note-hero-copy"><strong>Registrar anotação</strong><small>Fotografe suas notas para organizar depois</small></span><i class="note-hero-arrow" data-lucide="arrow-up-right"></i></button>
-    <section class="shortcuts">
-      <button class="shortcut" data-action="new-client"><span class="shortcut-icon"><i data-lucide="user-plus"></i></span><span>Novo cliente</span></button>
-      <button class="shortcut" data-action="new-sale"><span class="shortcut-icon"><i data-lucide="shopping-bag"></i></span><span>Nova venda</span></button>
-      <button class="shortcut" data-action="payment"><span class="shortcut-icon"><i data-lucide="circle-dollar-sign"></i></span><span>Registrar pagamento</span></button>
-      <button class="shortcut" data-route="finance"><span class="shortcut-icon"><i data-lucide="clipboard-list"></i></span><span>Ver pendências</span></button>
-    </section>
+    <details class="card quick-actions">
+      <summary><i data-lucide="zap"></i><span>Ações rápidas</span><small>Toque para abrir</small><i class="quick-actions-chevron" data-lucide="chevron-down"></i></summary>
+      <section class="shortcuts">
+        <button class="shortcut" data-action="new-client"><span class="shortcut-icon"><i data-lucide="user-plus"></i></span><span>Novo cliente</span></button>
+        <button class="shortcut" data-action="new-sale"><span class="shortcut-icon"><i data-lucide="shopping-bag"></i></span><span>Nova venda</span></button>
+        <button class="shortcut" data-action="payment"><span class="shortcut-icon"><i data-lucide="circle-dollar-sign"></i></span><span>Registrar pagamento</span></button>
+        <button class="shortcut" data-route="expenses"><span class="shortcut-icon"><i data-lucide="receipt-text"></i></span><span>Planilha de gastos</span></button>
+      </section>
+    </details>
     <section class="metrics-grid">
       ${metric('badge-dollar-sign','Vendido no mês',formatMoney(billed))}
       ${metric('hand-coins','Recebido no mês',formatMoney(received))}

@@ -16,6 +16,7 @@ import { renderFinance } from './finance.js';
 import { renderReminders } from './reminders.js';
 import { renderReports } from './reports.js';
 import { renderSettings, applyTheme } from './settings.js';
+import { renderExpenses } from './expenses.js';
 import { startNotificationMonitor } from './notifications.js';
 import { captureNote, renderNotes } from './notes.js';
 import { initializeAnalyticsIfSupported } from './firebase.js';
@@ -81,10 +82,16 @@ function renderApp() {
   const page = document.querySelector('#page-content');
   const router = new Router(async (path) => {
     const route = path.replace(/^\/|\/$/g,'') || 'dashboard';
-    app.querySelectorAll('[data-route]').forEach((item) => item.classList.toggle('active', item.dataset.route === route));
+    const baseRoute = route.split('/')[0];
+    app.querySelectorAll('[data-route]').forEach((item) => item.classList.toggle('active', item.dataset.route === baseRoute));
+    app.querySelectorAll('.nav-section').forEach((section) => {
+      if (section.querySelector(`[data-route="${CSS.escape(baseRoute)}"]`)) section.open = true;
+    });
+    const mobileMenuButton = app.querySelector('[data-action="toggle-mobile-menu"]');
+    mobileMenuButton?.classList.toggle('active', !['dashboard', 'sales', 'expenses', 'finance'].includes(baseRoute));
     document.querySelector('#topbar-title').textContent = titleFor(route);
     page.innerHTML = '<div class="empty-state">Carregando...</div>';
-    switch (route) {
+    switch (baseRoute) {
       case 'clients': await renderClients(page); break;
       case 'products': await renderProducts(page); break;
       case 'sales': await renderSales(page); break;
@@ -92,28 +99,38 @@ function renderApp() {
       case 'finance': await renderFinance(page); break;
       case 'reminders': await renderReminders(page); break;
       case 'reports': await renderReports(page); break;
+      case 'expenses': await renderExpenses(page, route.split('/')[1] ? decodeURIComponent(route.split('/')[1]) : ''); break;
       case 'settings': renderSettings(page); break;
       default: await renderDashboard(page);
     }
     createIcons({ icons });
   });
 
-  app.querySelectorAll('[data-route]').forEach((item) => item.addEventListener('click', () => {
-    router.navigate(`/${item.dataset.route}`);
-  }));
-  document.querySelector('#logout-button')?.addEventListener('click', async () => {
-    try {
-      await logout();
-      await boot();
-    } catch (error) {
-      toast(`Não foi possível sair: ${error.message}`);
-    }
-  });
-  document.querySelector('#theme-button')?.addEventListener('click', () => cycleTheme());
-  document.querySelector('#mobile-theme-button')?.addEventListener('click', () => cycleTheme());
   app.onclick = (event) => {
-    if (event.target.closest('[data-action="capture-note"]')) captureNote();
-    if (event.target.closest('[data-action="open-guide"]')) openGuide();
+    const route = event.target.closest('[data-route]')?.dataset.route;
+    if (route) {
+      router.navigate(`/${route}`);
+      closeMobileMenu();
+      app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
+      return;
+    }
+    const action = event.target.closest('[data-action]')?.dataset.action;
+    if (action === 'capture-note') captureNote();
+    if (action === 'open-guide') {
+      openGuide();
+      app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
+    }
+    if (action === 'cycle-theme') {
+      cycleTheme();
+      app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
+    }
+    if (action === 'logout') handleLogout();
+    if (action === 'toggle-mobile-menu') {
+      const menu = app.querySelector('#mobile-menu');
+      menu.hidden = !menu.hidden;
+      event.target.closest('[data-action]').setAttribute('aria-expanded', String(!menu.hidden));
+    }
+    if (action === 'close-mobile-menu') closeMobileMenu();
   };
   router.start();
   createIcons({ icons });
@@ -121,7 +138,24 @@ function renderApp() {
 }
 
 function titleFor(route) {
-  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',notes:'Anotações',finance:'Financeiro',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[route] || 'Paula Frutuoso';
+  const baseRoute = route.split('/')[0];
+  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',notes:'Anotações',finance:'Contas a receber',expenses:'Gastos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Paula Frutuoso';
+}
+
+function closeMobileMenu() {
+  const menu = app.querySelector('#mobile-menu');
+  if (!menu) return;
+  menu.hidden = true;
+  app.querySelector('[data-action="toggle-mobile-menu"]')?.setAttribute('aria-expanded', 'false');
+}
+
+async function handleLogout() {
+  try {
+    await logout();
+    await boot();
+  } catch (error) {
+    toast(`Não foi possível sair: ${error.message}`);
+  }
 }
 
 function cycleTheme() {
