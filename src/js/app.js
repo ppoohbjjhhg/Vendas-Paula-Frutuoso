@@ -20,7 +20,7 @@ import { renderExpenses } from './expenses.js';
 import { startNotificationMonitor } from './notifications.js';
 import { initializeAnalyticsIfSupported } from './firebase.js';
 import { openGuide } from './guide.js';
-import { syncWithSupabase } from './database.js';
+import { database, syncWithSupabase } from './database.js';
 import { supabaseConfigured } from './supabase.js';
 import { toast } from './toast.js';
 
