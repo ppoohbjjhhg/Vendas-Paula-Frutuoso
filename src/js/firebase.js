@@ -30,15 +30,15 @@ export async function initializeAppCheck() {
   const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY;
   if (!siteKey) {
     if (import.meta.env.PROD) {
-      throw new Error('Proteção App Check ainda não configurada. Cadastre a chave reCAPTCHA nas configurações do app.');
+      throw new Error('Proteção App Check ainda não configurada. Cadastre uma chave reCAPTCHA Enterprise nas configurações do app.');
     }
-    console.warn('Firebase App Check sem chave: configure reCAPTCHA antes de publicar.');
+    console.warn('Firebase App Check sem chave: configure reCAPTCHA Enterprise antes de publicar.');
     return null;
   }
   if (!appCheckPromise) {
-    appCheckPromise = import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaV3Provider }) =>
+    appCheckPromise = import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
       initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(siteKey),
+        provider: new ReCaptchaEnterpriseProvider(siteKey),
         isTokenAutoRefreshEnabled: true,
       })
     );

@@ -39,9 +39,10 @@ function showCapturePreview(image) {
     </div>
     <p class="note-helper">Confira a foto. A imagem ficará guardada nas suas anotações até ser transcrita.</p>
     <div class="field"><label for="note-caption">Lembrete opcional</label><textarea class="textarea" id="note-caption" placeholder="Ex.: anotações de clientes desta semana"></textarea></div>
-    <div class="modal-footer">
+    <div class="modal-footer note-capture-actions">
       <button class="btn btn-ghost" id="cancel-note">Cancelar</button>
       <button class="btn btn-primary" id="save-note"><i data-lucide="save"></i> Guardar anotação</button>
+      <button class="btn btn-secondary" id="save-and-read-note"><i data-lucide="scan-text"></i> Guardar e ler com IA</button>
     </div>`);
   const preview = document.querySelector('#note-preview-image');
   preview.src = imageUrl;
@@ -55,40 +56,46 @@ function showCapturePreview(image) {
     if (event.target.id === 'modal-backdrop') URL.revokeObjectURL(imageUrl);
   }, { once: true });
   document.querySelector('#cancel-note')?.addEventListener('click', cancel);
-  document.querySelector('#save-note')?.addEventListener('click', async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
+  const saveButtons = [...document.querySelectorAll('#save-note, #save-and-read-note')];
+  const saveNote = async (event) => {
+    const processWithAI = event.currentTarget.id === 'save-and-read-note';
+    saveButtons.forEach((button) => { button.disabled = true; });
+    const caption = document.querySelector('#note-caption').value.trim();
+    const capturedAt = new Date().toISOString();
+    let savedNote;
     try {
-      const capturedAt = new Date().toISOString();
-      await database.put('notes', {
+      savedNote = await database.put('notes', {
         image,
         imageType: image.type,
-        caption: document.querySelector('#note-caption').value.trim(),
+        caption,
         status: 'awaiting-transcription',
         capturedAt,
       });
-      try {
-        await database.put('activities', {
-          title: 'Anotação fotografada',
-          detail: document.querySelector('#note-caption').value.trim() || 'Aguardando transcrição',
-          createdAt: capturedAt,
-        });
-      } catch (activityError) {
-        toast(`A foto foi guardada, mas não foi possível registrar a atividade: ${activityError.message}`);
-      }
-      URL.revokeObjectURL(imageUrl);
-      closeModal();
-      toast('Anotação guardada neste dispositivo');
-      if (location.hash === '#/notes') {
-        await renderNotes(document.querySelector('#page-content'));
-      } else {
-        location.hash = '/notes';
-      }
     } catch (error) {
-      button.disabled = false;
+      saveButtons.forEach((button) => { button.disabled = false; });
       toast(`Não foi possível guardar a foto: ${error.message}`);
+      return;
     }
-  });
+    try {
+      await database.put('activities', {
+        title: 'Anotação fotografada',
+        detail: caption || 'Aguardando transcrição',
+        createdAt: capturedAt,
+      });
+    } catch (activityError) {
+      toast(`A foto foi guardada, mas não foi possível registrar a atividade: ${activityError.message}`);
+    }
+    URL.revokeObjectURL(imageUrl);
+    closeModal();
+    toast('Anotação guardada neste dispositivo');
+    if (location.hash === '#/notes') {
+      await renderNotes(document.querySelector('#page-content'));
+    } else {
+      location.hash = '/notes';
+    }
+    if (processWithAI) await confirmTranscription(savedNote.id);
+  };
+  saveButtons.forEach((button) => button.addEventListener('click', saveNote));
 }
 
 export async function renderNotes(container) {

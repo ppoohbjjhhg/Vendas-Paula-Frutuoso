@@ -35,17 +35,18 @@ Os dados são salvos primeiro no IndexedDB deste aparelho. Com Supabase configur
 
 ## Fotografar anotações
 
-Use **Registrar anotação** no cabeçalho ou no início. Em celulares compatíveis, o botão abre a câmera traseira; depois da foto, confira a prévia e escolha **Guardar anotação**. As imagens ficam no IndexedDB deste navegador e, com Supabase configurado, também sincronizam no bucket privado; aparecem na página **Anotações** e entram no JSON de exportação. O acesso à câmera requer HTTPS (ou `localhost`) e permissão do navegador.
+Use **Registrar anotação** no cabeçalho ou no início. Em celulares compatíveis, o botão abre a câmera traseira; depois da foto, confira a prévia e escolha **Guardar anotação** ou **Guardar e ler com IA**. A leitura pede autorização explícita antes de enviar a foto ao Gemini e permite revisar os dados antes de salvar. As imagens ficam no IndexedDB deste navegador e, com Supabase configurado, também sincronizam no bucket privado; aparecem na página **Anotações** e entram no JSON de exportação. O acesso à câmera requer HTTPS (ou `localhost`) e permissão do navegador.
 
 ### Configurar a transcrição com IA
 
 O botão **Ler com IA** usa Firebase AI Logic e Gemini. Antes do primeiro uso, configure no Firebase Console:
 
 1. Abra Firebase Console → projeto → **AI Logic** → **Get started** e habilite **Gemini Developer API**. Confira termos, cotas e preços exibidos pelo Console.
-2. Em **App Check**, registre o app Web com reCAPTCHA v3, cadastre os domínios de desenvolvimento e produção e copie a site key.
-3. Adicione a site key a `VITE_FIREBASE_APP_CHECK_SITE_KEY` no `.env.local` local e às variáveis do ambiente de deploy; reinicie o Vite depois de editar o arquivo. Ative enforcement do App Check para Firebase AI Logic depois de validar o token no app.
-4. No site, abra **Anotações → Ler com IA**, leia o aviso e marque a autorização. A foto é enviada ao Google Gemini para processamento.
-5. Confira e corrija os campos sugeridos. Uma data sem ano explícito exige que a pessoa escolha o ano. Marque a confirmação e clique **Confirmar e salvar** para criar cliente/dívida.
+2. No Google Cloud Console, abra **Fraud Defense → reCAPTCHA** e crie uma chave Web baseada em pontuação (reCAPTCHA Enterprise) para os domínios de desenvolvimento e produção. Deixe o desafio com caixa desmarcado.
+3. No Firebase Console, abra **App Check**, registre o app Web usando o provedor **reCAPTCHA Enterprise** e informe a chave criada no Google Cloud.
+4. Adicione a site key a `VITE_FIREBASE_APP_CHECK_SITE_KEY` no `.env.local` local e às variáveis do ambiente de deploy; reinicie o Vite depois de editar o arquivo. Ative enforcement do App Check para Firebase AI Logic depois de validar o token no app.
+5. No site, depois de fotografar, escolha **Guardar e ler com IA** ou, para uma foto já salva, abra **Anotações → Ler com IA**. Leia o aviso e marque a autorização antes do envio ao Google Gemini.
+6. Confira e corrija os campos sugeridos. Uma data sem ano explícito exige que a pessoa escolha o ano. Marque a confirmação e clique **Confirmar e salvar** para criar cliente/dívida.
 
 **Atenção a dados pessoais:** com Supabase configurado, dados de clientes, vendas e fotos de anotações são sincronizados para o projeto Supabase em uma tabela protegida por RLS e um bucket privado. Quando a pessoa também autoriza a transcrição, uma cópia da foto é enviada ao Google Gemini via Firebase AI Logic. Revise as políticas dos serviços antes de ativá-los.
 

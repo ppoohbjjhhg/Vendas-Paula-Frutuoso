@@ -48,6 +48,9 @@
 .note-delete [data-lucide] { width: 16px; height: 16px; }
 .note-capture-preview { max-height: 55vh; border-radius: 14px; overflow: hidden; background: var(--surface-muted); }
 .note-capture-preview img { display: block; width: 100%; max-height: 55vh; object-fit: contain; }
+.note-capture-actions { flex-wrap: wrap; }
+.note-capture-actions .btn { flex: 1 1 140px; }
+.note-capture-actions #cancel-note { flex: 0 1 auto; }
 .note-helper { margin: 12px 0; color: var(--text-secondary); font-size: 13px; }
 .note-transcribe { width: 100%; margin-bottom: 8px; }
 .note-delete { width: 100%; }
