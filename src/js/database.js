@@ -1,8 +1,8 @@
 import { getSupabaseClient, supabaseConfigured } from './supabase.js';
 
 const DB_NAME = 'paula-frutuoso-db';
-const DB_VERSION = 6;
-const CLOUD_STORES = ['clients', 'products', 'sales', 'payments', 'activities', 'notes', 'expense_sheets', 'service_records', 'profiles'];
+const DB_VERSION = 8;
+const CLOUD_STORES = ['clients', 'products', 'sales', 'payments', 'activities', 'notes', 'expense_sheets', 'service_records', 'profiles', 'cash_entries', 'investments'];
 const NOTE_IMAGE_BUCKET = 'note-images';
 const CLOUD_STATUS_KEY = 'pf-supabase-status';
 let dbPromise;

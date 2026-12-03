@@ -27,19 +27,72 @@ export async function renderExpenses(container, sheetId = '', action = '') {
     return;
   }
 
-  renderSheetList(container, sheets);
+  await renderSheetList(container, sheets);
 }
 
-function renderSheetList(container, sheets) {
+async function renderSheetList(container, sheets) {
   const orderedSheets = [...sheets].sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+  const [cashEntries, investmentEntries] = await Promise.all([
+    database.getAll('cash_entries'),
+    database.getAll('investments'),
+  ]);
+  cashEntries
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const totalInvested = sheetTotal(investmentEntries.filter((entry) => entry.id !== 'investment-plan'));
+  const selectedSheetIds = new Set(orderedSheets.map((sheet) => sheet.id));
+  const cashTotal = sheetTotal(cashEntries);
   container.innerHTML = `
     <div class="page-heading">
-      <div><h1>Gastos</h1><p>Organize despesas em planilhas separadas.</p></div>
+      <div><h1>Gastos e caixa</h1><p>Veja suas entradas, gastos e saldo em um só lugar.</p></div>
       <div class="expense-actions">
         <button class="btn btn-secondary" id="open-service-register"><i data-lucide="scissors"></i> Serviços prestados</button>
         <button class="btn btn-primary" id="create-expense-sheet"><i data-lucide="plus"></i> Nova planilha</button>
       </div>
     </div>
+    <section class="expense-overview">
+      <div class="expense-overview-heading">
+        <div><h2>Resumo financeiro</h2><p>Selecione as planilhas que deseja somar.</p></div>
+        <div class="expense-selection-actions">
+          <button class="btn btn-ghost" id="select-all-expense-sheets" ${orderedSheets.length ? '' : 'disabled'}>Selecionar todas</button>
+          <button class="btn btn-ghost" id="clear-expense-sheets" ${orderedSheets.length ? '' : 'disabled'}>Limpar seleção</button>
+        </div>
+      </div>
+      ${orderedSheets.length ? `<div class="expense-sheet-selectors" aria-label="Planilhas incluídas no resumo">
+        ${orderedSheets.map((sheet) => `<label class="expense-sheet-selector">
+          <input type="checkbox" data-select-expense-sheet="${escapeHTML(sheet.id)}" checked />
+          <span>${escapeHTML(sheet.name || 'Planilha de gastos')}</span>
+          <strong>${formatMoney(sheetTotal(Array.isArray(sheet.entries) ? sheet.entries : []))}</strong>
+        </label>`).join('')}
+      </div>` : '<p class="expense-selection-empty">Crie uma planilha para começar a consolidar seus gastos.</p>'}
+      <p class="expense-selection-note">A soma considera somente as planilhas marcadas. Evite selecionar planilhas com os mesmos gastos duplicados.</p>
+      <div class="expense-overview-metrics">
+        <article class="card expense-overview-metric"><small>Entradas no caixa</small><strong id="cash-total">${formatMoney(cashTotal)}</strong><span>Salário e outras entradas</span></article>
+        <article class="card expense-overview-metric expense-invested"><small>Dinheiro investido em gastos</small><strong id="selected-expense-total">${formatMoney(sheetTotal(orderedSheets.flatMap((sheet) => Array.isArray(sheet.entries) ? sheet.entries : [])))}</strong><span id="selected-sheet-count">${orderedSheets.length} planilha(s) selecionada(s)</span></article>
+        <article class="card expense-overview-metric expense-invested"><small>Investido</small><strong id="cash-invested">${formatMoney(totalInvested)}</strong><span>Aportes já abatidos do caixa</span></article>
+        <article class="card expense-overview-metric"><small>Saldo do caixa</small><strong id="cash-balance">${formatMoney(cashTotal - sheetTotal(orderedSheets.flatMap((sheet) => Array.isArray(sheet.entries) ? sheet.entries : [])) - totalInvested)}</strong><span>Entradas menos gastos e investimentos</span></article>
+      </div>
+      <p class="expense-selection-note">Todos os aportes registrados em Investimentos são abatidos automaticamente do saldo do caixa, sem precisar selecionar uma planilha.</p>
+      <div class="expense-charts">
+        <article class="card panel"><div class="panel-header"><h3>Gastos por planilha</h3></div><div class="expense-chart"><canvas id="expense-sheets-chart" aria-label="Gráfico de gastos por planilha"></canvas></div></article>
+        <article class="card panel"><div class="panel-header"><h3>Gastos por tópico</h3></div><div class="expense-chart"><canvas id="expense-categories-chart" aria-label="Gráfico de gastos por tópico"></canvas></div></article>
+      </div>
+      <section class="card panel expense-category-panel">
+        <div class="panel-header"><h3>Gastos por tópico</h3><small id="expense-category-count"></small></div>
+        <div id="expense-category-breakdown"></div>
+      </section>
+    </section>
+    <section class="card panel cash-register">
+      <div class="panel-header"><div><h2>Caixa</h2><p>Registre o salário e qualquer outro dinheiro que entrar.</p></div><button class="btn btn-primary" id="add-cash-entry"><i data-lucide="plus"></i> Registrar entrada</button></div>
+      ${cashEntries.length ? `<div class="cash-entry-list">
+        ${cashEntries.map((entry) => `<div class="list-row cash-entry-row">
+          <div class="list-main"><strong>${escapeHTML(entry.description || entry.source || 'Entrada')}</strong><small>${escapeHTML(entry.source || 'Outra entrada')} · ${formatDate(entry.date)}</small></div>
+          <strong class="amount-positive">${formatMoney(entry.amount)}</strong>
+          <button class="icon-button" data-delete-cash-entry="${escapeHTML(entry.id)}" aria-label="Excluir entrada ${escapeHTML(entry.description || entry.source || '')}"><i data-lucide="trash-2"></i></button>
+        </div>`).join('')}
+      </div>` : '<div class="empty-state cash-empty"><i data-lucide="wallet"></i><div>Nenhuma entrada registrada</div><small>Adicione seu salário ou qualquer outro valor que entrar.</small></div>'}
+    </section>
+    <section class="expense-sheet-section">
+      <div class="panel-header"><div><h2>Minhas planilhas</h2><p>Abra uma planilha para adicionar ou editar gastos.</p></div></div>
     ${orderedSheets.length ? `<section class="expense-sheet-list" aria-label="Suas planilhas">
       ${orderedSheets.map((sheet) => {
         const entries = Array.isArray(sheet.entries) ? sheet.entries : [];
@@ -52,20 +105,143 @@ function renderSheetList(container, sheets) {
       }).join('')}
     </section>` : `
       <section class="card panel expense-empty">
-        <div class="empty-state"><i data-lucide="receipt-text"></i><div>Nenhuma planilha criada</div><small>Crie uma planilha para começar a registrar supermercado e outras despesas.</small></div>
+        <div class="empty-state"><i data-lucide="receipt-text"></i><div>Nenhuma planilha criada</div><small>Crie uma planilha para separar seus gastos por tipo.</small></div>
         <div class="expense-actions">
           <button class="btn btn-secondary" id="open-service-register-empty"><i data-lucide="scissors"></i> Serviços prestados</button>
           <button class="btn btn-primary" data-create-first-sheet><i data-lucide="plus"></i> Criar primeira planilha</button>
         </div>
-      </section>`}`;
+      </section>`}
+    </section>`;
 
   container.querySelector('#create-expense-sheet')?.addEventListener('click', () => showCreateSheet(sheets));
   container.querySelector('[data-create-first-sheet]')?.addEventListener('click', () => showCreateSheet(sheets));
   container.querySelector('#open-service-register, #open-service-register-empty')?.addEventListener('click', () => { location.hash = '/expenses/services'; });
+  container.querySelector('#add-cash-entry')?.addEventListener('click', () => showCashEntryForm(container));
+  container.querySelectorAll('[data-delete-cash-entry]').forEach((button) => {
+    button.addEventListener('click', () => deleteCashEntry(button.dataset.deleteCashEntry, container));
+  });
   container.querySelectorAll('[data-open-expense-sheet]').forEach((button) => {
     button.addEventListener('click', () => { location.hash = `/expenses/${encodeURIComponent(button.dataset.openExpenseSheet)}`; });
   });
+  const updateSelection = () => {
+    selectedSheetIds.clear();
+    container.querySelectorAll('[data-select-expense-sheet]:checked').forEach((checkbox) => selectedSheetIds.add(checkbox.dataset.selectExpenseSheet));
+    updateExpenseOverview(container, orderedSheets, selectedSheetIds, cashTotal, totalInvested);
+  };
+  container.querySelectorAll('[data-select-expense-sheet]').forEach((checkbox) => checkbox.addEventListener('change', updateSelection));
+  container.querySelector('#select-all-expense-sheets')?.addEventListener('click', () => {
+    container.querySelectorAll('[data-select-expense-sheet]').forEach((checkbox) => { checkbox.checked = true; });
+    updateSelection();
+  });
+  container.querySelector('#clear-expense-sheets')?.addEventListener('click', () => {
+    container.querySelectorAll('[data-select-expense-sheet]').forEach((checkbox) => { checkbox.checked = false; });
+    updateSelection();
+  });
+  await updateExpenseOverview(container, orderedSheets, selectedSheetIds, cashTotal, totalInvested);
   createIcons({ icons });
+}
+
+async function updateExpenseOverview(container, sheets, selectedIds, cashTotal, totalInvested) {
+  const selectedSheets = sheets.filter((sheet) => selectedIds.has(sheet.id));
+  const selectedEntries = selectedSheets.flatMap((sheet) => Array.isArray(sheet.entries) ? sheet.entries : []);
+  const expenseTotal = sheetTotal(selectedEntries);
+  const categories = selectedEntries.reduce((totals, entry) => {
+    const category = String(entry.category || 'Outros');
+    totals.set(category, (totals.get(category) || 0) + safeAmount(entry.amount));
+    return totals;
+  }, new Map());
+  const categoryRows = [...categories.entries()].sort((a, b) => b[1] - a[1]);
+  const totalNode = container.querySelector('#selected-expense-total');
+  if (!totalNode) return;
+  totalNode.textContent = formatMoney(expenseTotal);
+  container.querySelector('#cash-invested').textContent = formatMoney(totalInvested);
+  container.querySelector('#cash-balance').textContent = formatMoney(cashTotal - expenseTotal - totalInvested);
+  container.querySelector('#selected-sheet-count').textContent = `${selectedSheets.length} ${selectedSheets.length === 1 ? 'planilha selecionada' : 'planilhas selecionadas'}`;
+  container.querySelector('#expense-category-count').textContent = `${categoryRows.length} ${categoryRows.length === 1 ? 'tópico' : 'tópicos'}`;
+  container.querySelector('#expense-category-breakdown').innerHTML = categoryRows.length
+    ? categoryRows.map(([category, amount]) => `<div class="list-row"><div class="list-main"><strong>${escapeHTML(category)}</strong></div><strong>${formatMoney(amount)}</strong></div>`).join('')
+    : '<div class="empty-state expense-category-empty"><div>Nenhum gasto nas planilhas selecionadas</div></div>';
+
+  const { Chart } = await import('chart.js/auto');
+  const labels = ['#D96B96', '#EBA7C0', '#F8D7E3', '#A86B8B', '#D6A4BC', '#C7A7B8', '#F1B8A7', '#B4A6C8'];
+  const sheetsCanvas = container.querySelector('#expense-sheets-chart');
+  const categoriesCanvas = container.querySelector('#expense-categories-chart');
+  if (!sheetsCanvas || !categoriesCanvas) return;
+  Chart.getChart(sheetsCanvas)?.destroy();
+  Chart.getChart(categoriesCanvas)?.destroy();
+  const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (context) => `${context.label}: ${formatMoney(context.raw)}` } } } };
+  new Chart(sheetsCanvas, {
+    type: 'bar',
+    data: { labels: selectedSheets.map((sheet) => sheet.name || 'Planilha de gastos'), datasets: [{ label: 'Gastos', data: selectedSheets.map((sheet) => sheetTotal(Array.isArray(sheet.entries) ? sheet.entries : [])), backgroundColor: '#D96B96', borderRadius: 8 }] },
+    options: { ...chartOptions, plugins: { ...chartOptions.plugins, legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (value) => formatMoney(value) } } } },
+  });
+  new Chart(categoriesCanvas, {
+    type: 'doughnut',
+    data: { labels: categoryRows.map(([category]) => category), datasets: [{ data: categoryRows.map(([, amount]) => amount), backgroundColor: labels, borderWidth: 0 }] },
+    options: { ...chartOptions, cutout: '62%' },
+  });
+}
+
+function showCashEntryForm(container) {
+  openModal('Registrar entrada no caixa', `
+    <form id="cash-entry-form">
+      <div class="form-grid">
+        <div class="field"><label for="cash-source">Tipo de entrada</label><select class="select" id="cash-source" name="source" required><option>Salário</option><option>Outra entrada</option></select></div>
+        <div class="field"><label for="cash-date">Data</label><input class="input" id="cash-date" name="date" type="date" value="${todayISO()}" required /></div>
+        <div class="field full"><label for="cash-description">Descrição</label><input class="input" id="cash-description" name="description" maxlength="100" placeholder="Ex.: salário de dezembro, venda extra" required /></div>
+        <div class="field full"><label for="cash-amount">Valor (R$)</label><input class="input" id="cash-amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required /></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" id="cancel-cash-entry">Cancelar</button>
+        <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Salvar entrada</button>
+      </div>
+    </form>`);
+  createIcons({ icons });
+  document.querySelector('#cancel-cash-entry').addEventListener('click', closeModal);
+  document.querySelector('#cash-entry-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const fields = Object.fromEntries(new FormData(form));
+    const amount = Number(fields.amount);
+    const description = String(fields.description || '').trim();
+    if (!description || !Number.isFinite(amount) || amount <= 0) {
+      toast('Informe uma descrição e um valor maior que zero.');
+      return;
+    }
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      await database.put('cash_entries', { source: fields.source, description, date: fields.date, amount });
+    } catch (error) {
+      button.disabled = false;
+      toast(`Não foi possível registrar a entrada: ${error.message}`);
+      return;
+    }
+    closeModal();
+    toast('Entrada registrada no caixa');
+    try {
+      await renderExpenses(container);
+    } catch (error) {
+      toast(`Entrada salva, mas o caixa não pôde ser atualizado: ${error.message}`);
+    }
+  });
+}
+
+async function deleteCashEntry(entryId, container) {
+  if (!window.confirm('Excluir esta entrada do caixa?')) return;
+  try {
+    await database.delete('cash_entries', entryId);
+  } catch (error) {
+    toast(`Não foi possível excluir a entrada: ${error.message}`);
+    return;
+  }
+  toast('Entrada excluída do caixa');
+  try {
+    await renderExpenses(container);
+  } catch (error) {
+    toast(`Entrada excluída, mas o caixa não pôde ser atualizado: ${error.message}`);
+  }
 }
 
 function renderSheet(container, sheet) {
@@ -251,10 +427,12 @@ async function deleteSheet(sheet) {
 }
 
 function sheetTotal(entries) {
-  return entries.reduce((sum, entry) => {
-    const amount = Number(entry.amount);
-    return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
-  }, 0);
+  return entries.reduce((sum, entry) => sum + safeAmount(entry.amount), 0);
+}
+
+function safeAmount(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
 }
 
 async function renderServiceRecords(container, filter = 'all') {

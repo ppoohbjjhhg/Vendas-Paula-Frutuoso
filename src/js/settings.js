@@ -172,9 +172,9 @@ export async function renderSettings(container){
     createIcons({ icons });
   });
   container.querySelector('#reset-data').addEventListener('click',()=>{
-    openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos, serviços prestados, perfil e planilhas de gastos.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
+    openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos, serviços prestados, entradas do caixa, investimentos, perfil e planilhas de gastos.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
     document.querySelector('#cancel-reset').addEventListener('click',closeModal);
-    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
+    document.querySelector('#confirm-reset').addEventListener('click',async()=>{for(const store of ['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles','cash_entries','investments']){const rows=await database.getAll(store);for(const row of rows)await database.delete(store,row.id);}closeModal();toast('Dados locais apagados');location.reload();});
   });
 }
 
@@ -241,7 +241,7 @@ async function updateCloudPanel(container){
 }
 
 async function exportData(){
-  const stores=['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles'];
+  const stores=['clients','products','sales','payments','activities','notes','expense_sheets','service_records','profiles','cash_entries','investments'];
   const data={};
   for(const store of stores)data[store]=await database.getAll(store);
   data.notes = await Promise.all(data.notes.map(async (note) => ({

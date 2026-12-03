@@ -29,7 +29,8 @@ Registros locais criados antes da atualização e ainda não sincronizados não 
 - Clientes, produtos e catálogo com pesquisa
 - Vendas com atualização opcional de estoque
 - Contas a receber, pagamentos e vencimentos
-- Planilhas de gastos separadas com categorias e total automático
+- Planilhas de gastos separadas, soma seletiva, gráficos por planilha/tópico e Caixa para salário e outras entradas
+- Registro de aportes e projeções ilustrativas de investimentos configuráveis
 - Registro de serviços prestados com clientes, valores, pagamentos e pendências
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
@@ -39,7 +40,9 @@ Registros locais criados antes da atualização e ainda não sincronizados não 
 
 ## Serviços prestados e gastos
 
-Na aba **Gastos**, crie planilhas para despesas domésticas/comerciais e use **Serviços prestados** para registrar data, cliente, descrição do atendimento e valor. Todo novo serviço começa como **Pendente**; use **Dar baixa** quando receber. O resumo mostra o total dos serviços, o valor recebido e o saldo a receber. É possível editar, excluir e filtrar os registros por situação.
+Na aba **Gastos**, crie planilhas para despesas domésticas/comerciais, marque as que deseja somar e veja os totais por tópico e em gráficos. Evite selecionar planilhas que contenham os mesmos gastos, pois a soma inclui todos os valores marcados. Em **Caixa**, registre o salário e outras entradas; os aportes registrados em **Investimentos** são abatidos automaticamente do saldo, junto aos gastos selecionados. Use **Serviços prestados** para registrar data, cliente, descrição do atendimento e valor. Todo novo serviço começa como **Pendente**; use **Dar baixa** quando receber. O resumo mostra o total dos serviços, o valor recebido e o saldo a receber. É possível editar, excluir e filtrar os registros por situação.
+
+Na aba **Investimentos**, registre os aportes feitos e configure o valor mensal que pretende investir, o prazo e uma taxa anual estimada. Os gráficos comparam o total aportado com o saldo projetado; essa simulação é ilustrativa, não garante rentabilidade e não considera impostos ou taxas.
 
 Os registros são salvos localmente e sincronizados com Supabase quando configurado. No Supabase, execute todas as migrações em ordem para habilitar serviços prestados e perfis.
 
@@ -55,11 +58,11 @@ Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. 
 
 1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
 2. Em **Authentication → Providers**, habilite o provedor de e-mail e senha. Configure a URL do site e as URLs de redirecionamento em **Authentication → URL Configuration** para desenvolvimento e produção.
-3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela protegida por RLS e autorizam os registros de serviços prestados e perfil.
+3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela protegida por RLS e autorizam os registros de serviços prestados, perfil, entradas do caixa e investimentos.
 4. Copie a URL do projeto e a chave pública (anon/publishable) para `.env.local`, usando `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` conforme `.env.example`. Nunca use a chave `service_role` no app.
 5. Reinicie `npm run dev`. Cada pessoa poderá escolher **Criar conta** na tela inicial; depois do primeiro acesso, configure nome, idade e foto em **Configurações → Meu perfil**.
 
-As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Planilhas, gastos, serviços prestados e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
+As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Planilhas, gastos, serviços prestados, entradas do caixa, investimentos e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
 
 ## Firebase AI Logic
 

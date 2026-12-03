@@ -17,6 +17,7 @@ import { renderReminders } from './reminders.js';
 import { renderReports } from './reports.js';
 import { renderSettings, applyTheme } from './settings.js';
 import { renderExpenses } from './expenses.js';
+import { renderInvestments } from './investments.js';
 import { startNotificationMonitor } from './notifications.js';
 import { initializeAnalyticsIfSupported } from './firebase.js';
 import { openGuide } from './guide.js';
@@ -109,6 +110,7 @@ async function renderApp() {
       case 'products': await renderProducts(page); break;
       case 'sales': await renderSales(page); break;
       case 'finance': await renderFinance(page); break;
+      case 'investments': await renderInvestments(page); break;
       case 'reminders': await renderReminders(page); break;
       case 'reports': await renderReports(page); break;
       case 'expenses': {
@@ -158,7 +160,7 @@ window.addEventListener('pf-profile-updated', (event) => {
 
 function titleFor(route) {
   const baseRoute = route.split('/')[0];
-  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Contas a receber',expenses:'Gastos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Gestão PF';
+  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Contas a receber',expenses:'Gastos',investments:'Investimentos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Gestão PF';
 }
 
 function closeMobileMenu() {

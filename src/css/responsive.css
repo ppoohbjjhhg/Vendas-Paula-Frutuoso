@@ -63,6 +63,24 @@
   .expense-page-heading .btn { flex: 1 1 100%; }
   .expense-sheet-footer { flex-wrap: wrap; }
   .expense-sheet-footer .btn { flex: 1 1 150px; }
+  .expense-overview-heading, .expense-sheet-section > .panel-header { align-items: flex-start; flex-direction: column; }
+  .expense-overview-metrics { grid-template-columns: 1fr; gap: 8px; }
+  .expense-overview-metric { grid-template-columns: 1fr auto; align-items: center; }
+  .expense-overview-metric small, .expense-overview-metric span { grid-column: 1; }
+  .expense-overview-metric strong { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+  .expense-charts { grid-template-columns: 1fr; }
+  .expense-chart { height: 210px; }
+  .expense-selection-actions { width: 100%; }
+  .expense-selection-actions .btn { flex: 1; }
+  .cash-register .panel-header { align-items: flex-start; }
+  .cash-register .panel-header .btn { width: 100%; }
+  .investment-metrics { grid-template-columns: 1fr; gap: 8px; }
+  .investment-metric { grid-template-columns: 1fr auto; align-items: center; }
+  .investment-metric small, .investment-metric span { grid-column: 1; }
+  .investment-metric strong { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+  .investment-layout { grid-template-columns: 1fr; }
+  .investment-chart { height: 245px; }
+  .investment-milestones, .investment-history { padding: 15px; }
   .service-summary-grid { grid-template-columns: 1fr; gap: 8px; }
   .service-summary { grid-template-columns: 1fr auto; align-items: center; }
   .service-summary small { grid-column: 1; }

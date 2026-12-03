@@ -74,6 +74,62 @@
 .expense-sheet-arrow { color: var(--text-secondary); }
 .expense-empty { display: grid; justify-items: center; gap: 14px; padding: 38px 20px; }
 .expense-empty .empty-state { padding: 0; }
+.expense-overview { display: grid; gap: 14px; margin-bottom: 22px; }
+.expense-overview-heading, .expense-sheet-section > .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.expense-overview-heading h2, .expense-sheet-section h2, .cash-register h2 { margin: 0; font-size: 17px; }
+.expense-overview-heading p, .expense-sheet-section .panel-header p, .cash-register .panel-header p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; }
+.expense-selection-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.expense-selection-actions .btn { min-height: 36px; padding: 0 11px; font-size: 12px; }
+.expense-sheet-selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; }
+.expense-sheet-selector { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 1px solid var(--glass-border); border-radius: 13px; background: var(--glass-surface); cursor: pointer; }
+.expense-sheet-selector input { accent-color: var(--pink-primary); }
+.expense-sheet-selector span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.expense-sheet-selector strong { font-size: 12px; white-space: nowrap; }
+.expense-selection-note, .expense-selection-empty { margin: 0; color: var(--text-secondary); font-size: 12px; }
+.expense-overview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.expense-overview-metric { display: grid; gap: 5px; padding: 15px 17px; }
+.expense-overview-metric small, .expense-overview-metric span { color: var(--text-secondary); font-size: 12px; }
+.expense-overview-metric strong { font-size: clamp(18px, 2vw, 23px); overflow-wrap: anywhere; }
+.expense-invested strong { color: var(--pink-dark); }
+.expense-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.expense-charts .panel, .expense-category-panel { min-width: 0; padding: 16px; }
+.expense-charts h3, .expense-category-panel h3 { margin: 0; font-size: 14px; }
+.expense-chart { height: 230px; position: relative; }
+.expense-category-panel .panel-header { margin-bottom: 5px; }
+.expense-category-panel .panel-header small { color: var(--text-secondary); }
+.expense-category-empty { padding: 16px 0; }
+.cash-register { margin-bottom: 20px; }
+.cash-register .panel-header { align-items: center; gap: 12px; flex-wrap: wrap; }
+.cash-entry-list { max-height: 340px; overflow-y: auto; }
+.cash-entry-row { gap: 12px; }
+.cash-entry-row .list-main { flex: 1; }
+.cash-entry-row .list-main small { display: block; margin-top: 3px; color: var(--text-secondary); font-size: 12px; }
+.cash-entry-row .icon-button { flex: 0 0 auto; color: var(--danger); }
+.cash-empty { padding: 22px 10px 12px; }
+.expense-sheet-section > .panel-header { margin: 0 0 12px; }
+.investment-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.investment-metric { display: grid; gap: 5px; padding: 16px 18px; }
+.investment-metric small, .investment-metric span { color: var(--text-secondary); font-size: 12px; }
+.investment-metric strong { font-size: clamp(18px, 2vw, 23px); overflow-wrap: anywhere; }
+.investment-metric:nth-child(2) strong { color: var(--pink-dark); }
+.investment-layout { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.4fr); gap: 14px; margin-bottom: 16px; }
+.investment-layout .panel { min-width: 0; padding: 18px; }
+.investment-plan-card .panel-header { align-items: flex-start; }
+.investment-plan-card .panel-header p, .investment-projection-card .panel-header p, .investment-history .panel-header p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; }
+.investment-plan-card h2, .investment-projection-card h2, .investment-milestones h2, .investment-history h2 { margin: 0; font-size: 16px; }
+.investment-plan-card .panel-header > [data-lucide] { color: var(--pink-dark); }
+.investment-simulate { width: 100%; margin-top: 16px; }
+.investment-disclaimer { margin: 13px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.investment-chart { height: 300px; position: relative; }
+.investment-milestones, .investment-history { margin-bottom: 16px; padding: 18px; }
+.investment-milestone-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; }
+.investment-milestone { display: grid; gap: 12px; padding: 13px; border: 1px solid var(--glass-border); border-radius: 13px; background: var(--glass-surface); }
+.investment-milestone > div { display: grid; gap: 3px; }
+.investment-milestone strong { font-size: 14px; }
+.investment-milestone small { color: var(--text-secondary); font-size: 11px; }
+.investment-history .panel-header { margin-bottom: 8px; }
+.investment-table { min-width: 560px; }
+.investment-empty { padding: 24px 12px 12px; }
 .expense-page-heading { flex-wrap: wrap; align-items: center; }
 .expense-sheet-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .expense-sheet-title h1 { overflow-wrap: anywhere; }

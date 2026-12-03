@@ -12,6 +12,7 @@ const sections = [
     items: [
       ['sales', 'shopping-bag', 'Vendas'],
       ['expenses', 'receipt-text', 'Gastos'],
+      ['investments', 'chart-no-axes-column-increasing', 'Investimentos'],
       ['finance', 'wallet-cards', 'Contas a receber'],
     ],
   },
