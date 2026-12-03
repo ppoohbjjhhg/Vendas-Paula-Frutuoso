@@ -6,14 +6,23 @@ import { notificationsSupported, notificationsEnabled, notificationPermission, r
 import { createIcons, icons } from 'lucide';
 import { escapeHTML } from './utils.js';
 
-const themes=[
-  ['classic','Rosa clássico'],['soft','Rosa suave'],['minimal','Branco minimalista'],['lilac','Lilás delicado'],['dark','Escuro elegante']
+export const themeOptions=[
+  ['classic','Rosa clássico'],
+  ['soft','Rosa suave'],
+  ['minimal','Branco minimalista'],
+  ['lilac','Lilás delicado'],
+  ['dark','Escuro elegante'],
+  ['ocean','Azul oceano'],
+  ['sage','Verde sálvia'],
+  ['sunset','Pôr do sol'],
+  ['sand','Areia dourada'],
 ];
 
 export function applyTheme(theme){
-  document.body.classList.remove('theme-soft','theme-minimal','theme-lilac','theme-dark');
-  if(theme&&theme!== 'classic')document.body.classList.add(`theme-${theme}`);
-  localStorage.setItem('pf-theme',theme||'classic');
+  const selectedTheme=themeOptions.some(([key])=>key===theme)?theme:'classic';
+  document.body.classList.remove(...themeOptions.map(([key])=>`theme-${key}`));
+  if(selectedTheme!=='classic')document.body.classList.add(`theme-${selectedTheme}`);
+  localStorage.setItem('pf-theme',selectedTheme);
 }
 
 export async function renderSettings(container){
@@ -57,7 +66,7 @@ export async function renderSettings(container){
     ` : ''}
     <section class="card panel">
       <div class="panel-header"><h2>Tema</h2></div>
-      <div class="shortcuts">${themes.map(([key,label])=>`<button class="shortcut theme-option ${active===key?'active':''}" data-theme="${key}"><span class="shortcut-icon"><i data-lucide="palette"></i></span><span>${label}</span></button>`).join('')}</div>
+      <div class="shortcuts">${themeOptions.map(([key,label])=>`<button class="shortcut theme-option ${active===key?'active':''}" data-theme="${key}"><span class="shortcut-icon"><i data-lucide="palette"></i></span><span>${label}</span></button>`).join('')}</div>
       <div class="panel-header" style="margin-top:24px"><h2>Notificações</h2><span class="badge ${notificationsEnabled()?'badge-success':'badge-neutral'}">${notificationLabel}</span></div>
       <p style="color:var(--text-secondary);font-size:13px;margin-top:-8px">Receba um aviso diário sobre cobranças vencidas, vencimentos de hoje e pendências dos próximos três dias.</p>
       ${notificationsEnabled()

@@ -15,7 +15,7 @@ import { renderSales } from './sales.js';
 import { renderFinance } from './finance.js';
 import { renderReminders } from './reminders.js';
 import { renderReports } from './reports.js';
-import { renderSettings, applyTheme } from './settings.js';
+import { renderSettings, applyTheme, themeOptions } from './settings.js';
 import { renderExpenses } from './expenses.js';
 import { renderInvestments } from './investments.js';
 import { startNotificationMonitor } from './notifications.js';
@@ -180,7 +180,7 @@ async function handleLogout() {
 }
 
 function cycleTheme() {
-  const themes=['classic','soft','minimal','lilac','dark'];
+  const themes=themeOptions.map(([key])=>key);
   const current=localStorage.getItem('pf-theme')||'classic';
   applyTheme(themes[(themes.indexOf(current)+1)%themes.length]);
 }

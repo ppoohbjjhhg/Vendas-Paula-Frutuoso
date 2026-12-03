@@ -34,7 +34,7 @@ Registros locais criados antes da atualização e ainda não sincronizados não 
 - Registro de serviços prestados com clientes, valores, pagamentos e pendências
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
-- Cinco temas personalizáveis
+- Nove temas personalizáveis: rosa clássico, rosa suave, branco minimalista, lilás, escuro, azul oceano, verde sálvia, pôr do sol e areia dourada
 - Interface Liquid Glass com superfícies translúcidas, brilho sutil e suporte ao tema escuro
 - PWA instalável com service worker
 

@@ -7,6 +7,7 @@ const NOTE_IMAGE_BUCKET = 'note-images';
 const CLOUD_STATUS_KEY = 'pf-supabase-status';
 let dbPromise;
 let queuePushPromise;
+let scheduledQueuePushPromise;
 
 function openDB() {
   if (dbPromise) return dbPromise;
@@ -285,20 +286,21 @@ async function resolveQueuedOperation(userId, operation) {
 }
 
 function scheduleQueuePush() {
-  if (!supabaseConfigured || queuePushPromise) return;
+  if (!supabaseConfigured || scheduledQueuePushPromise) return;
   let ownerId = '';
   let completed = false;
-  queuePushPromise = currentUser()
-    .then(async (user) => {
+  scheduledQueuePushPromise = (async () => {
+    try {
+      const user = await currentUser();
       if (!user) return;
       ownerId = user.id;
       await drainPendingQueue(user.id);
       completed = true;
       saveLocalStatus('synced', '', user.id);
-    })
-    .catch((error) => reportSyncError(error, ownerId))
-    .finally(async () => {
-      queuePushPromise = null;
+    } catch (error) {
+      reportSyncError(error, ownerId);
+    } finally {
+      scheduledQueuePushPromise = null;
       if (!completed || !ownerId) return;
       try {
         const hasPending = (await readAllRaw('sync_queue')).some((operation) => operation.ownerId === ownerId);
@@ -306,7 +308,8 @@ function scheduleQueuePush() {
       } catch (error) {
         reportSyncError(error, ownerId);
       }
-    });
+    }
+  })();
 }
 
 async function hydrateCloudRecord(row) {
