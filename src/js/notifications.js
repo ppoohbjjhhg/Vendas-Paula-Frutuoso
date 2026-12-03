@@ -76,8 +76,8 @@ export async function checkPendingNotifications(force = false) {
       tag: `pending-${today}`,
       data: { url: '/#reminders' },
       actions: [{ action: 'open', title: 'Ver pendências' }],
-      badge: '/icons/app-icon-192.png',
-      icon: '/icons/app-icon-192.png',
+      badge: '/icons/novalogoazul.png',
+      icon: '/icons/novalogoazul.png',
     });
   }
   localStorage.setItem(LAST_KEY, today);

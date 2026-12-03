@@ -58,7 +58,7 @@ function headerMenu() {
 
 export function updateShellProfile(root, profile = {}) {
   const name = profile?.name?.trim() || 'Frutuoso Gestão Financeira';
-  const avatar = profile?.avatarDataUrl || '/icons/frutuoso-mark.svg';
+  const avatar = profile?.avatarDataUrl || '/icons/novalogoazul.png';
   root.querySelectorAll('[data-profile-avatar]').forEach((image) => {
     image.src = avatar;
     image.alt = profile?.name ? `Foto de ${name}` : 'Frutuoso Gestão Financeira';
@@ -68,7 +68,7 @@ export function updateShellProfile(root, profile = {}) {
 
 export function shellTemplate(active, profile = {}) {
   const name = escapeHTML(profile?.name?.trim() || 'Frutuoso Gestão Financeira');
-  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/frutuoso-mark.svg');
+  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/novalogoazul.png');
   const quickRoutes = [
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],

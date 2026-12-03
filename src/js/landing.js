@@ -3,7 +3,7 @@ export function landingTemplate() {
     <main class="landing-page">
       <header class="landing-header">
         <a class="landing-brand" href="/" aria-label="Frutuoso Gestão Financeira, início">
-          <img src="/icons/frutuoso-mark.svg" alt="" />
+          <img src="/icons/novalogoazul.png" alt="" />
           <span>Frutuoso<small>GESTÃO FINANCEIRA</small></span>
         </a>
         <nav class="landing-nav" aria-label="Navegação da página">
@@ -84,7 +84,7 @@ export function landingTemplate() {
       </section>
 
       <footer class="landing-footer">
-        <a class="landing-brand" href="/" aria-label="Frutuoso, voltar ao início"><img src="/icons/frutuoso-mark.svg" alt="" /><span>Frutuoso<small>GESTÃO FINANCEIRA</small></span></a>
+        <a class="landing-brand" href="/" aria-label="Frutuoso, voltar ao início"><img src="/icons/novalogoazul.png" alt="" /><span>Frutuoso<small>GESTÃO FINANCEIRA</small></span></a>
         <span>Organização financeira para o dia a dia do seu negócio.</span>
       </footer>
     </main>`;

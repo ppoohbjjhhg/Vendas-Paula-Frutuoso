@@ -1,11 +1,8 @@
-const CACHE = 'frutuoso-v8';
+const CACHE = 'frutuoso-v9';
 const ASSETS = [
   '/',
   '/manifest.json',
-  '/icons/app-icon-192.png',
-  '/icons/app-icon-512.png',
-  '/icons/frutuoso-mark.svg',
-  '/icons/apple-touch-icon.png',
+  '/icons/novalogoazul.png',
   '/images/frutuoso-login-background.jpg',
 ];
 

@@ -13,12 +13,12 @@ export const themeOptions=[
   ['sage','Verde e branco'],
 ];
 
-export function applyTheme(theme){
+export function applyTheme(theme,persist=true){
   const selectedTheme=themeOptions.some(([key])=>key===theme)?theme:'classic';
   const removedThemes=[...themeOptions.map(([key])=>`theme-${key}`),'theme-minimal','theme-lilac','theme-ocean','theme-sunset','theme-sand'];
   document.body.classList.remove(...removedThemes);
   if(selectedTheme!=='classic')document.body.classList.add(`theme-${selectedTheme}`);
-  localStorage.setItem('pf-theme',selectedTheme);
+  if(persist)localStorage.setItem('pf-theme',selectedTheme);
 }
 
 export async function renderSettings(container){
@@ -40,7 +40,7 @@ export async function renderSettings(container){
       <div class="panel-header"><h2>Meu perfil</h2></div>
       <form id="profile-form">
         <div class="profile-editor">
-          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(profile?.avatarDataUrl || '/icons/frutuoso-mark.svg')}" alt="Prévia da foto do perfil" />
+          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(profile?.avatarDataUrl || '/icons/novalogoazul.png')}" alt="Prévia da foto do perfil" />
           <div class="profile-editor-fields">
             <div class="field"><label for="profile-photo">Foto de perfil</label><input class="input" id="profile-photo" name="photo" type="file" accept="image/*" /></div>
             <p class="profile-photo-help">Opcional. A foto será reduzida para guardar com seu perfil.</p>

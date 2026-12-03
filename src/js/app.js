@@ -27,7 +27,7 @@ import { toast } from './toast.js';
 import { landingTemplate } from './landing.js';
 
 const app = document.querySelector('#app');
-applyTheme(localStorage.getItem('pf-theme') || 'classic');
+applyTheme('classic', false);
 initializeAnalyticsIfSupported().catch((error) => {
   console.warn('Firebase Analytics não pôde ser inicializado.', error);
 });
@@ -55,6 +55,7 @@ async function boot() {
 }
 
 async function renderHome() {
+  applyTheme('classic', false);
   app.innerHTML = landingTemplate();
   createIcons({ icons });
   app.querySelectorAll('[data-auth-mode]').forEach((button) => {
@@ -71,6 +72,7 @@ async function renderHome() {
 }
 
 async function renderLogin(mode = 'login', notice = '') {
+  applyTheme('classic', false);
   app.innerHTML = loginTemplate(mode, supabaseConfigured, notice);
   createIcons({ icons });
   document.querySelector('#back-to-home')?.addEventListener('click', renderHome);
@@ -115,6 +117,8 @@ async function renderApp() {
   const router = new Router(async (path) => {
     const route = path.replace(/^\/|\/$/g,'') || 'dashboard';
     const baseRoute = route.split('/')[0];
+    applyTheme(baseRoute === 'dashboard' ? 'classic' : getSavedTheme(), false);
+    app.querySelectorAll('[data-action="cycle-theme"]').forEach((button) => { button.hidden = baseRoute === 'dashboard'; });
     app.querySelectorAll('[data-route]').forEach((item) => item.classList.toggle('active', item.dataset.route === baseRoute));
     app.querySelectorAll('.nav-section').forEach((section) => {
       if (section.querySelector(`[data-route="${CSS.escape(baseRoute)}"]`)) section.open = true;
@@ -207,8 +211,15 @@ async function handleLogout() {
 
 function cycleTheme() {
   const themes=themeOptions.map(([key])=>key);
-  const current=localStorage.getItem('pf-theme')||'classic';
+  const current=getSavedTheme();
   applyTheme(themes[(themes.indexOf(current)+1)%themes.length]);
+}
+
+function getSavedTheme() {
+  const theme=localStorage.getItem('pf-theme')||'classic';
+  if(themeOptions.some(([key])=>key===theme))return theme;
+  localStorage.setItem('pf-theme','classic');
+  return 'classic';
 }
 
 if ('serviceWorker' in navigator) {

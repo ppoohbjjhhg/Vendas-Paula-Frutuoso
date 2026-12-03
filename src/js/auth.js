@@ -55,7 +55,7 @@ export function loginTemplate(mode = 'login', configured = true, notice = '') {
       <section class="login-card login-glass">
         <button class="login-back" id="back-to-home" type="button"><i data-lucide="arrow-left"></i><span>Voltar ao início</span></button>
         <div class="login-brand">
-          <img class="profile-photo" src="/icons/frutuoso-mark.svg" alt="" />
+          <img class="profile-photo" src="/icons/novalogoazul.png" alt="" />
           <div><strong>FRUTUOSO</strong><small>GESTÃO FINANCEIRA</small></div>
         </div>
         <div class="login-intro">
