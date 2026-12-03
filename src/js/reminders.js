@@ -154,7 +154,7 @@ function downloadCalendarEvent({ title, description, start }) {
   const calendar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Gestao PF//Lembretes//PT-BR',
+    'PRODID:-//Frutuoso//Lembretes//PT-BR',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${crypto.randomUUID()}@gestao-pf.local`,

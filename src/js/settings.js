@@ -7,7 +7,7 @@ import { createIcons, icons } from 'lucide';
 import { escapeHTML } from './utils.js';
 
 export const themeOptions=[
-  ['classic','Rosa clássico'],
+  ['classic','Azul Frutuoso'],
   ['soft','Rosa suave'],
   ['minimal','Branco minimalista'],
   ['lilac','Lilás delicado'],
@@ -44,7 +44,7 @@ export async function renderSettings(container){
       <div class="panel-header"><h2>Meu perfil</h2></div>
       <form id="profile-form">
         <div class="profile-editor">
-          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(profile?.avatarDataUrl || '/icons/app-icon-192.png')}" alt="Prévia da foto do perfil" />
+          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(profile?.avatarDataUrl || '/icons/frutuoso-mark.svg')}" alt="Prévia da foto do perfil" />
           <div class="profile-editor-fields">
             <div class="field"><label for="profile-photo">Foto de perfil</label><input class="input" id="profile-photo" name="photo" type="file" accept="image/*" /></div>
             <p class="profile-photo-help">Opcional. A foto será reduzida para guardar com seu perfil.</p>

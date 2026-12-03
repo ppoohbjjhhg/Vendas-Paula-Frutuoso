@@ -1,11 +1,12 @@
-const CACHE = 'gestao-pf-v6';
+const CACHE = 'frutuoso-v8';
 const ASSETS = [
   '/',
   '/manifest.json',
   '/icons/app-icon-192.png',
   '/icons/app-icon-512.png',
+  '/icons/frutuoso-mark.svg',
   '/icons/apple-touch-icon.png',
-  '/images/roses-background.jpg',
+  '/images/frutuoso-login-background.jpg',
 ];
 
 self.addEventListener('install', (event) => {

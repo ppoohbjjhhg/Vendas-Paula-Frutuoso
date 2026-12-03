@@ -214,7 +214,7 @@ async function renderProjectionChart(container, invested, monthly, rate, years) 
       labels,
       datasets: [
         { label: 'Total aportado', data: contributionValues, borderColor: '#EBA7C0', backgroundColor: '#EBA7C0', borderWidth: 2, tension: 0.25 },
-        { label: 'Saldo projetado', data: projectedValues, borderColor: '#D96B96', backgroundColor: 'rgba(217,107,150,.15)', borderWidth: 3, pointRadius: 3, tension: 0.25, fill: true },
+        { label: 'Saldo projetado', data: projectedValues, borderColor: '#3677F5', backgroundColor: 'rgba(54,119,245,.15)', borderWidth: 3, pointRadius: 3, tension: 0.25, fill: true },
       ],
     },
     options: {

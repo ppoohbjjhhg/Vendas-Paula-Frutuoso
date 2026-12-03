@@ -70,7 +70,7 @@ export async function renderDashboard(container) {
   const canvas = container.querySelector('#finance-chart');
   if (canvas) new Chart(canvas, {
     type: 'bar',
-    data: { labels: ['Faturamento', 'Recebido', 'Pendente'], datasets: [{ data: [billed, received, pending], backgroundColor: ['#F8D7E3', '#D96B96', '#EBA7C0'], borderRadius: 8 }] },
+    data: { labels: ['Faturamento', 'Recebido', 'Pendente'], datasets: [{ data: [billed, received, pending], backgroundColor: ['#CAD9FF', '#3677F5', '#8FB0FF'], borderRadius: 8 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (v) => `R$ ${v}` } } } }
   });
 }

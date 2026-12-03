@@ -1,13 +1,14 @@
 {
-  "name": "PF Gestão de Vendas e Finanças",
-  "short_name": "Gestão PF",
-  "description": "Gestão de vendas e finanças para o seu negócio",
+  "name": "Frutuoso Gestão Financeira",
+  "short_name": "Frutuoso",
+  "description": "Organize clientes, vendas e finanças do seu negócio",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFF9FB",
-  "theme_color": "#D96B96",
+  "background_color": "#F4F8FF",
+  "theme_color": "#155EEF",
   "lang": "pt-BR",
   "icons": [
+    { "src": "/icons/frutuoso-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icons/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]

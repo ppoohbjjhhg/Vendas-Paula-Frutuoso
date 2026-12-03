@@ -1,9 +1,11 @@
+import { escapeHTML } from './utils.js';
+
 export function openModal(title, body, footer = '') {
   closeModal();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-backdrop" id="modal-backdrop">
       <section class="modal" role="dialog" aria-modal="true">
-        <header class="modal-header"><h2>${title}</h2><button class="icon-button" id="modal-close" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+        <header class="modal-header"><h2>${escapeHTML(title)}</h2><button class="icon-button" id="modal-close" aria-label="Fechar"><i data-lucide="x"></i></button></header>
         <div class="modal-body">${body}${footer ? `<div class="modal-footer">${footer}</div>` : ''}</div>
       </section>
     </div>`);

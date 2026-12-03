@@ -1,6 +1,6 @@
-# PF Gestão de Vendas e Finanças
+# Frutuoso Gestão Financeira
 
-Aplicativo universal em PWA para gestão de clientes, produtos, vendas, serviços, pagamentos e finanças.
+Aplicativo universal em PWA para gestão de clientes, produtos, vendas, serviços, pagamentos e finanças. A página inicial apresenta o produto e direciona para acesso ou criação de conta; depois da autenticação, cada pessoa acessa sua área de gestão.
 
 ## Executar
 
@@ -34,7 +34,7 @@ Registros locais criados antes da atualização e ainda não sincronizados não 
 - Registro de serviços prestados com clientes, valores, pagamentos e pendências
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
-- Nove temas personalizáveis: rosa clássico, rosa suave, branco minimalista, lilás, escuro, azul oceano, verde sálvia, pôr do sol e areia dourada
+- Identidade visual azul Frutuoso, com oito temas alternativos: rosa suave, branco minimalista, lilás, escuro, azul oceano, verde sálvia, pôr do sol e areia dourada
 - Interface Liquid Glass com superfícies translúcidas, brilho sutil e suporte ao tema escuro
 - PWA instalável com service worker
 

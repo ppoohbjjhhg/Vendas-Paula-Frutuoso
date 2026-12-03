@@ -2,10 +2,10 @@ body.theme-soft { --pink-primary:#C98DA4; --pink-dark:#A66F83; --pink-light:#FFF
 body.theme-minimal { --pink-primary:#555; --pink-dark:#222; --pink-light:#F5F5F5; --pink-medium:#CCC; --pink-soft:#EEE; --background:#FCFCFC; --border:#ECECEC; }
 body.theme-lilac { --pink-primary:#A77EB6; --pink-dark:#80618E; --pink-light:#F7F0FA; --pink-medium:#C7ADCF; --pink-soft:#E9DDEF; --background:#FCFAFD; }
 body.theme-ocean {
-  --pink-primary:#3989A8; --pink-dark:#286A86; --pink-light:#E9F5F9; --pink-medium:#9CCBD9; --pink-soft:#D0EAF1;
-  --background:#F5FAFC; --surface-muted:#EDF6F8; --border:#DDEBF0;
+  --pink-primary:#2878D0; --pink-dark:#155EAA; --pink-light:#E9F3FF; --pink-medium:#9CC4EA; --pink-soft:#D0E5F8;
+  --background:#F5FAFF; --surface-muted:#EDF5FC; --border:#DDEBF0;
   --glass-surface:rgba(255,255,255,.7); --glass-surface-strong:rgba(255,255,255,.87); --glass-border:rgba(255,255,255,.86);
-  background:radial-gradient(ellipse at 9% 0%,rgba(160,211,225,.42),transparent 34rem),radial-gradient(ellipse at 92% 18%,rgba(255,255,255,.9),transparent 30rem),var(--background);
+  background:radial-gradient(ellipse at 9% 0%,rgba(160,196,242,.42),transparent 34rem),radial-gradient(ellipse at 92% 18%,rgba(255,255,255,.9),transparent 30rem),var(--background);
 }
 body.theme-sage {
   --pink-primary:#6D9A78; --pink-dark:#4D7558; --pink-light:#EDF5EE; --pink-medium:#B1CCB5; --pink-soft:#D8E8DA;

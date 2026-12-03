@@ -163,7 +163,7 @@ async function updateExpenseOverview(container, sheets, selectedIds, cashTotal, 
     : '<div class="empty-state expense-category-empty"><div>Nenhum gasto nas planilhas selecionadas</div></div>';
 
   const { Chart } = await import('chart.js/auto');
-  const labels = ['#D96B96', '#EBA7C0', '#F8D7E3', '#A86B8B', '#D6A4BC', '#C7A7B8', '#F1B8A7', '#B4A6C8'];
+  const labels = ['#3677F5', '#8FB0FF', '#CAD9FF', '#155EEF', '#73A4FF', '#A9C6FF', '#62B8D7', '#7F91C9'];
   const sheetsCanvas = container.querySelector('#expense-sheets-chart');
   const categoriesCanvas = container.querySelector('#expense-categories-chart');
   if (!sheetsCanvas || !categoriesCanvas) return;
@@ -172,7 +172,7 @@ async function updateExpenseOverview(container, sheets, selectedIds, cashTotal, 
   const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (context) => `${context.label}: ${formatMoney(context.raw)}` } } } };
   new Chart(sheetsCanvas, {
     type: 'bar',
-    data: { labels: selectedSheets.map((sheet) => sheet.name || 'Planilha de gastos'), datasets: [{ label: 'Gastos', data: selectedSheets.map((sheet) => sheetTotal(Array.isArray(sheet.entries) ? sheet.entries : [])), backgroundColor: '#D96B96', borderRadius: 8 }] },
+    data: { labels: selectedSheets.map((sheet) => sheet.name || 'Planilha de gastos'), datasets: [{ label: 'Gastos', data: selectedSheets.map((sheet) => sheetTotal(Array.isArray(sheet.entries) ? sheet.entries : [])), backgroundColor: '#3677F5', borderRadius: 8 }] },
     options: { ...chartOptions, plugins: { ...chartOptions.plugins, legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (value) => formatMoney(value) } } } },
   });
   new Chart(categoriesCanvas, {

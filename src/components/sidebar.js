@@ -57,18 +57,18 @@ function headerMenu() {
 }
 
 export function updateShellProfile(root, profile = {}) {
-  const name = profile?.name?.trim() || 'Gestão PF';
-  const avatar = profile?.avatarDataUrl || '/icons/app-icon-192.png';
+  const name = profile?.name?.trim() || 'Frutuoso Gestão Financeira';
+  const avatar = profile?.avatarDataUrl || '/icons/frutuoso-mark.svg';
   root.querySelectorAll('[data-profile-avatar]').forEach((image) => {
     image.src = avatar;
-    image.alt = profile?.name ? `Foto de ${name}` : 'Gestão PF';
+    image.alt = profile?.name ? `Foto de ${name}` : 'Frutuoso Gestão Financeira';
   });
   root.querySelectorAll('[data-profile-name]').forEach((element) => { element.textContent = name; });
 }
 
 export function shellTemplate(active, profile = {}) {
-  const name = escapeHTML(profile?.name?.trim() || 'Gestão PF');
-  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/app-icon-192.png');
+  const name = escapeHTML(profile?.name?.trim() || 'Frutuoso Gestão Financeira');
+  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/frutuoso-mark.svg');
   const quickRoutes = [
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],
@@ -78,7 +78,7 @@ export function shellTemplate(active, profile = {}) {
   return `
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="brand"><img class="profile-photo" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Gestão PF'}" /><div><div class="brand-name" data-profile-name>${name}</div><div class="brand-sub">Vendas e finanças</div></div></div>
+        <div class="brand"><img class="profile-photo" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Frutuoso Gestão Financeira'}" /><div><div class="brand-name" data-profile-name>${name}</div><div class="brand-sub">Frutuoso · Gestão financeira</div></div></div>
         <nav class="nav-list" aria-label="Navegação principal">${sectionMenu(active)}</nav>
       </aside>
       <main class="main">
@@ -87,7 +87,7 @@ export function shellTemplate(active, profile = {}) {
           <div class="topbar-actions">${headerMenu()}</div>
         </header>
         <header class="mobile-header">
-          <div class="mobile-brand"><img class="profile-photo profile-photo-mobile" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Gestão PF'}" /><span data-profile-name>${name}</span></div>
+          <div class="mobile-brand"><img class="profile-photo profile-photo-mobile" data-profile-avatar src="${avatar}" alt="${profile?.name ? `Foto de ${name}` : 'Frutuoso Gestão Financeira'}" /><span data-profile-name>${name}</span></div>
           <div class="mobile-header-actions">${headerMenu()}</div>
         </header>
         <div class="mobile-menu-panel" id="mobile-menu" hidden>

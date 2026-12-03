@@ -2,26 +2,26 @@
 
 :root {
   --white: #FFFFFF;
-  --background: #FFF9FB;
-  --pink-light: #FFF0F5;
-  --pink-soft: #F8D7E3;
-  --pink-medium: #EBA7C0;
-  --pink-primary: #D96B96;
-  --pink-dark: #BD527E;
+  --background: #F4F8FF;
+  --pink-light: #EAF1FF;
+  --pink-soft: #CAD9FF;
+  --pink-medium: #8FB0FF;
+  --pink-primary: #3677F5;
+  --pink-dark: #155EEF;
   --text-primary: #333333;
   --text-secondary: #888888;
   --success: #27AE60;
   --warning: #E5A23C;
   --danger: #E05252;
   --surface: #FFFFFF;
-  --surface-muted: #FFF6F9;
-  --border: #F2E6EA;
-  --shadow: 0 8px 30px rgba(189, 82, 126, .08);
+  --surface-muted: #F3F7FF;
+  --border: #E1E9F7;
+  --shadow: 0 8px 30px rgba(21, 94, 239, .08);
   --glass-surface: rgba(255, 255, 255, .66);
   --glass-surface-strong: rgba(255, 255, 255, .82);
   --glass-border: rgba(255, 255, 255, .78);
   --glass-highlight: rgba(255, 255, 255, .72);
-  --glass-shadow: 0 16px 42px rgba(95, 55, 74, .09), inset 0 1px 0 var(--glass-highlight);
+  --glass-shadow: 0 16px 42px rgba(30, 65, 125, .09), inset 0 1px 0 var(--glass-highlight);
   --sidebar-width: 252px;
 }
 
@@ -30,7 +30,7 @@ html, body, #app { min-height: 100%; }
 body {
   margin: 0;
   background:
-    radial-gradient(ellipse at 9% 0%, rgba(248, 215, 227, .48), transparent 34rem),
+    radial-gradient(ellipse at 9% 0%, rgba(202, 217, 255, .48), transparent 34rem),
     radial-gradient(ellipse at 92% 18%, rgba(255, 255, 255, .9), transparent 30rem),
     var(--background);
   color: var(--text-primary);

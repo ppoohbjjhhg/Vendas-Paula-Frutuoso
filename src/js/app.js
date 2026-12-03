@@ -24,6 +24,7 @@ import { openGuide } from './guide.js';
 import { database, syncWithSupabase } from './database.js';
 import { supabaseConfigured } from './supabase.js';
 import { toast } from './toast.js';
+import { landingTemplate } from './landing.js';
 
 const app = document.querySelector('#app');
 applyTheme(localStorage.getItem('pf-theme') || 'classic');
@@ -36,11 +37,11 @@ window.addEventListener('pf-supabase-sync-error', (event) => {
 
 async function boot() {
   if (!supabaseConfigured) {
-    await renderLogin();
+    await renderHome();
     return;
   }
   if (!(await isAuthenticated())) {
-    await renderLogin();
+    await renderHome();
     return;
   }
   if (supabaseConfigured) {
@@ -53,9 +54,26 @@ async function boot() {
   await renderApp();
 }
 
+async function renderHome() {
+  app.innerHTML = landingTemplate();
+  createIcons({ icons });
+  app.querySelectorAll('[data-auth-mode]').forEach((button) => {
+    button.addEventListener('click', () => renderLogin(button.dataset.authMode));
+  });
+  app.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
 async function renderLogin(mode = 'login', notice = '') {
   app.innerHTML = loginTemplate(mode, supabaseConfigured, notice);
   createIcons({ icons });
+  document.querySelector('#back-to-home')?.addEventListener('click', renderHome);
   if (!supabaseConfigured) return;
 
   document.querySelector('#toggle-password')?.addEventListener('click', () => {
@@ -168,7 +186,7 @@ window.addEventListener('pf-profile-updated', (event) => {
 
 function titleFor(route) {
   const baseRoute = route.split('/')[0];
-  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Contas a receber',expenses:'Gastos',investments:'Investimentos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Gestão PF';
+  return ({dashboard:'Visão geral',clients:'Clientes',products:'Produtos',sales:'Vendas',finance:'Contas a receber',expenses:'Gastos',investments:'Investimentos',reminders:'Lembretes',reports:'Relatórios',settings:'Configurações'})[baseRoute] || 'Frutuoso Gestão Financeira';
 }
 
 function closeMobileMenu() {

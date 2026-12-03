@@ -53,9 +53,10 @@ export function loginTemplate(mode = 'login', configured = true, notice = '') {
   return `
     <main class="login-page">
       <section class="login-card login-glass">
+        <button class="login-back" id="back-to-home" type="button"><i data-lucide="arrow-left"></i><span>Voltar ao início</span></button>
         <div class="login-brand">
-          <img class="profile-photo" src="/images/novalogo.png" alt="Logo da Gestão PF" />
-          <div><strong>GESTÃO PF</strong><small>VENDAS E FINANÇAS</small></div>
+          <img class="profile-photo" src="/icons/frutuoso-mark.svg" alt="" />
+          <div><strong>FRUTUOSO</strong><small>GESTÃO FINANCEIRA</small></div>
         </div>
         <div class="login-intro">
           <span class="login-kicker">${creatingAccount ? 'NOVA CONTA' : 'BEM-VINDA(O)'}</span>
@@ -82,9 +83,12 @@ export function loginTemplate(mode = 'login', configured = true, notice = '') {
           <button class="auth-mode-toggle" id="toggle-auth-mode" type="button">${creatingAccount ? 'Já tem uma conta? Entrar' : 'Ainda não tem conta? Criar conta'}</button>
           <div class="login-security"><i data-lucide="lock-keyhole"></i><span>Seus dados ficam associados à sua conta.</span></div>
         ` : `
-          <p class="login-error">O cadastro ainda não está configurado. O administrador precisa conectar o projeto Supabase no ambiente de publicação.</p>
+          <div class="login-unavailable" role="status">
+            <i data-lucide="cloud-off"></i>
+            <div><strong>Acesso ainda não configurado</strong><p>O login e o cadastro serão habilitados quando o responsável conectar o Supabase neste ambiente.</p></div>
+          </div>
         `}
       </section>
-      <div class="login-caption">GESTÃO PF <span>•</span> VENDAS E FINANÇAS</div>
+      <div class="login-caption">FRUTUOSO <span>•</span> GESTÃO FINANCEIRA</div>
     </main>`;
 }
