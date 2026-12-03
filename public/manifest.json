@@ -8,7 +8,6 @@
   "theme_color": "#155EEF",
   "lang": "pt-BR",
   "icons": [
-    { "src": "/icons/frutuoso-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icons/novalogoazul.png", "sizes": "1254x1254", "type": "image/png", "purpose": "any" }
   ]
 }

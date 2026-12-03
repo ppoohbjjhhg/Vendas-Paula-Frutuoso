@@ -2,7 +2,6 @@ const CACHE = 'frutuoso-v10';
 const ASSETS = [
   '/',
   '/manifest.json',
-  '/icons/frutuoso-mark.svg',
   '/icons/novalogoazul.png',
 ];
 
