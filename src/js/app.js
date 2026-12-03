@@ -102,7 +102,7 @@ async function renderApp() {
       if (section.querySelector(`[data-route="${CSS.escape(baseRoute)}"]`)) section.open = true;
     });
     const mobileMenuButton = app.querySelector('[data-action="toggle-mobile-menu"]');
-    mobileMenuButton?.classList.toggle('active', !['dashboard', 'sales', 'expenses', 'finance'].includes(baseRoute));
+    mobileMenuButton?.classList.toggle('active', !['dashboard', 'sales', 'expenses', 'investments'].includes(baseRoute));
     document.querySelector('#topbar-title').textContent = titleFor(route);
     page.innerHTML = '<div class="empty-state">Carregando...</div>';
     switch (baseRoute) {
@@ -132,16 +132,24 @@ async function renderApp() {
       app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
       return;
     }
+    const mobileMenu = app.querySelector('#mobile-menu');
+    const menuTrigger = event.target.closest('[data-action="toggle-mobile-menu"]');
+    if (!mobileMenu?.hidden && !mobileMenu.contains(event.target) && !menuTrigger) closeMobileMenu();
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'open-guide') {
+      closeMobileMenu();
       openGuide();
       app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
     }
     if (action === 'cycle-theme') {
+      closeMobileMenu();
       cycleTheme();
       app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
     }
-    if (action === 'logout') handleLogout();
+    if (action === 'logout') {
+      closeMobileMenu();
+      handleLogout();
+    }
     if (action === 'toggle-mobile-menu') {
       const menu = app.querySelector('#mobile-menu');
       menu.hidden = !menu.hidden;

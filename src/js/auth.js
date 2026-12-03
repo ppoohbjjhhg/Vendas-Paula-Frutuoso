@@ -54,7 +54,7 @@ export function loginTemplate(mode = 'login', configured = true, notice = '') {
     <main class="login-page">
       <section class="login-card login-glass">
         <div class="login-brand">
-          <img class="profile-photo" src="/icons/app-icon-192.png" alt="Gestão PF" />
+          <img class="profile-photo" src="/images/novalogo.png" alt="Logo da Gestão PF" />
           <div><strong>GESTÃO PF</strong><small>VENDAS E FINANÇAS</small></div>
         </div>
         <div class="login-intro">

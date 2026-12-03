@@ -73,7 +73,7 @@ export function shellTemplate(active, profile = {}) {
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],
     ['expenses', 'receipt-text', 'Gastos'],
-    ['finance', 'wallet-cards', 'Contas'],
+    ['investments', 'chart-no-axes-column-increasing', 'Investimentos'],
   ];
   return `
     <div class="app-shell">
@@ -97,7 +97,7 @@ export function shellTemplate(active, profile = {}) {
         <section class="content" id="page-content"></section>
         <nav class="bottom-nav" aria-label="Acesso rápido">
           ${quickRoutes.map((item) => navItem(item, active)).join('')}
-          <button class="mobile-menu-trigger" data-action="toggle-mobile-menu" aria-expanded="false"><i data-lucide="menu"></i><span>Menu</span></button>
+          <button class="mobile-menu-trigger" data-action="toggle-mobile-menu" aria-expanded="false" aria-controls="mobile-menu"><i data-lucide="menu"></i><span>Mais</span></button>
         </nav>
       </main>
     </div>`;
