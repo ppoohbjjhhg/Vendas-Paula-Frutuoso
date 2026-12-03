@@ -7,20 +7,16 @@ import { createIcons, icons } from 'lucide';
 import { escapeHTML } from './utils.js';
 
 export const themeOptions=[
-  ['classic','Azul Frutuoso'],
-  ['soft','Rosa suave'],
-  ['minimal','Branco minimalista'],
-  ['lilac','Lilás delicado'],
-  ['dark','Escuro elegante'],
-  ['ocean','Azul oceano'],
-  ['sage','Verde sálvia'],
-  ['sunset','Pôr do sol'],
-  ['sand','Areia dourada'],
+  ['dark','Escuro'],
+  ['soft','Rosa e branco'],
+  ['classic','Azul e branco'],
+  ['sage','Verde e branco'],
 ];
 
 export function applyTheme(theme){
   const selectedTheme=themeOptions.some(([key])=>key===theme)?theme:'classic';
-  document.body.classList.remove(...themeOptions.map(([key])=>`theme-${key}`));
+  const removedThemes=[...themeOptions.map(([key])=>`theme-${key}`),'theme-minimal','theme-lilac','theme-ocean','theme-sunset','theme-sand'];
+  document.body.classList.remove(...removedThemes);
   if(selectedTheme!=='classic')document.body.classList.add(`theme-${selectedTheme}`);
   localStorage.setItem('pf-theme',selectedTheme);
 }

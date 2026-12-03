@@ -338,9 +338,9 @@ border: 1px solid var(--glass-border); box-shadow: 0 26px 70px rgba(51,33,43,.2)
 .login-card .field { gap: 8px; }
 .login-card .field label { color: #334b6e; font-size: 12px; }
 .password-wrap { position: relative; }
-.login-card .input { min-height: 52px; border-radius: 15px; border-color: rgba(255,255,255,.82); color: #263b5b; background: rgba(255,255,255,.52); box-shadow: inset 0 1px 4px rgba(27,65,130,.05); }
-.login-card .input::placeholder { color: #8093ae; }
-.login-card .input:focus { border-color: rgba(54,119,245,.7); background: rgba(255,255,255,.76); box-shadow: 0 0 0 3px rgba(54,119,245,.14); }
+.login-card .input { min-height: 52px; border-radius: 15px; border-color: rgba(89,119,158,.45); color: #263b5b; background: rgba(219,232,249,.78); box-shadow: 0 5px 12px rgba(27,65,130,.13), inset 0 1px 4px rgba(27,65,130,.08); }
+.login-card .input::placeholder { color: #647a99; }
+.login-card .input:focus { border-color: rgba(54,119,245,.85); background: rgba(234,242,255,.94); box-shadow: 0 0 0 3px rgba(54,119,245,.18), 0 5px 14px rgba(21,94,239,.16), inset 0 1px 3px rgba(27,65,130,.08); }
 .password-wrap input { padding-right: 50px; }
 .password-wrap button { position: absolute; right: 7px; top: 7px; width: 38px; height: 38px; border: 0; border-radius: 12px; background: transparent; color: #547098; display: grid; place-items: center; }
 .password-wrap button:hover { background: rgba(255,255,255,.5); }

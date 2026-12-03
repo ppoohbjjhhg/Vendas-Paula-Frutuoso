@@ -34,7 +34,7 @@ Registros locais criados antes da atualização e ainda não sincronizados não 
 - Registro de serviços prestados com clientes, valores, pagamentos e pendências
 - Lembretes com abertura direta no WhatsApp
 - Dashboard e relatórios com Chart.js
-- Identidade visual azul Frutuoso, com oito temas alternativos: rosa suave, branco minimalista, lilás, escuro, azul oceano, verde sálvia, pôr do sol e areia dourada
+- Quatro temas: azul e branco (padrão), rosa e branco, verde e branco e escuro
 - Interface Liquid Glass com superfícies translúcidas, brilho sutil e suporte ao tema escuro
 - PWA instalável com service worker
 
