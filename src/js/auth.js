@@ -52,10 +52,10 @@ export function loginTemplate(mode = 'login', configured = true, notice = '') {
   const creatingAccount = mode === 'register';
   return `
     <main class="login-page">
-      <section class="login-card login-glass">
+      <section class="login-card login-panel">
         <button class="login-back" id="back-to-home" type="button"><i data-lucide="arrow-left"></i><span>Voltar ao início</span></button>
         <div class="login-brand">
-          <img class="profile-photo" src="/icons/novalogoazul.png" alt="" />
+          <img class="profile-photo" src="/icons/frutuoso-mark.svg" alt="" />
           <div><strong>FRUTUOSO</strong><small>GESTÃO FINANCEIRA</small></div>
         </div>
         <div class="login-intro">

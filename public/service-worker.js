@@ -1,9 +1,9 @@
-const CACHE = 'frutuoso-v9';
+const CACHE = 'frutuoso-v10';
 const ASSETS = [
   '/',
   '/manifest.json',
+  '/icons/frutuoso-mark.svg',
   '/icons/novalogoazul.png',
-  '/images/frutuoso-login-background.jpg',
 ];
 
 self.addEventListener('install', (event) => {

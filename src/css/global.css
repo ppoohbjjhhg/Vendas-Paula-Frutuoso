@@ -1,47 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 
 :root {
+  color-scheme: light;
   --white: #FFFFFF;
-  --background: #F4F8FF;
-  --pink-light: #EAF1FF;
-  --pink-soft: #CAD9FF;
-  --pink-medium: #8FB0FF;
-  --pink-primary: #3677F5;
-  --pink-dark: #155EEF;
-  --text-primary: #333333;
-  --text-secondary: #888888;
-  --success: #27AE60;
-  --warning: #E5A23C;
-  --danger: #E05252;
+  --background: #F7F9FC;
   --surface: #FFFFFF;
-  --surface-muted: #F3F7FF;
-  --border: #E1E9F7;
-  --shadow: 0 8px 30px rgba(21, 94, 239, .08);
-  --glass-surface: rgba(255, 255, 255, .66);
-  --glass-surface-strong: rgba(255, 255, 255, .82);
-  --glass-border: rgba(255, 255, 255, .78);
-  --glass-highlight: rgba(255, 255, 255, .72);
-  --glass-shadow: 0 16px 42px rgba(30, 65, 125, .09), inset 0 1px 0 var(--glass-highlight);
-  --sidebar-width: 252px;
+  --surface-muted: #F2F5FA;
+  --text-primary: #182230;
+  --text-secondary: #667085;
+  --border: #E4E9F0;
+  --brand-primary: #3677F5;
+  --brand-strong: #155EEF;
+  --brand-tint: #EAF1FF;
+  --brand-border: #8FB0FF;
+  --brand-soft: #CAD9FF;
+  --success: #16835D;
+  --warning: #A9650C;
+  --danger: #C93636;
+  --info: #155EEF;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .04);
+  --sidebar-width: 248px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
 * { box-sizing: border-box; }
 html, body, #app { min-height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 9% 0%, rgba(202, 217, 255, .48), transparent 34rem),
-    radial-gradient(ellipse at 92% 18%, rgba(255, 255, 255, .9), transparent 30rem),
-    var(--background);
+  overflow-x: clip;
+  background: var(--background);
   color: var(--text-primary);
   font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--pink-primary) 52%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--brand-primary) 38%, transparent);
   outline-offset: 2px;
 }
-.material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.9; }
+.material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.8; }
 .hidden { display: none !important; }

@@ -3,7 +3,7 @@ export function landingTemplate() {
     <main class="landing-page">
       <header class="landing-header">
         <a class="landing-brand" href="/" aria-label="Frutuoso Gestão Financeira, início">
-          <img src="/icons/novalogoazul.png" alt="" />
+          <img src="/icons/frutuoso-mark.svg" alt="" />
           <span>Frutuoso<small>GESTÃO FINANCEIRA</small></span>
         </a>
         <nav class="landing-nav" aria-label="Navegação da página">
@@ -26,8 +26,6 @@ export function landingTemplate() {
         </div>
 
         <div class="landing-preview-wrap" aria-label="Prévia ilustrativa do painel financeiro">
-          <div class="landing-orb landing-orb-one"></div>
-          <div class="landing-orb landing-orb-two"></div>
           <article class="landing-preview">
             <div class="preview-top">
               <div><span class="preview-caption">VISÃO GERAL</span><strong>Seu negócio em foco</strong></div>
@@ -52,7 +50,6 @@ export function landingTemplate() {
               <div class="preview-months" aria-hidden="true"><span>JAN</span><span>FEV</span><span>MAR</span><span>ABR</span><span>MAI</span><span>JUN</span><span>JUL</span></div>
             </div>
           </article>
-          <div class="preview-float"><span><i data-lucide="check"></i></span><div><strong>Mais organização</strong><small>Tudo em um só lugar</small></div></div>
         </div>
       </section>
 
@@ -84,7 +81,7 @@ export function landingTemplate() {
       </section>
 
       <footer class="landing-footer">
-        <a class="landing-brand" href="/" aria-label="Frutuoso, voltar ao início"><img src="/icons/novalogoazul.png" alt="" /><span>Frutuoso<small>GESTÃO FINANCEIRA</small></span></a>
+        <a class="landing-brand" href="/" aria-label="Frutuoso, voltar ao início"><img src="/icons/frutuoso-mark.svg" alt="" /><span>Frutuoso<small>GESTÃO FINANCEIRA</small></span></a>
         <span>Organização financeira para o dia a dia do seu negócio.</span>
       </footer>
     </main>`;
