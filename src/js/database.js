@@ -136,10 +136,18 @@ function readSavedStatus(ownerId = '') {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('online', scheduleQueuePush);
+  window.addEventListener('focus', scheduleQueuePush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') scheduleQueuePush();
+  });
 }
 
 function reportSyncError(error, ownerId = '') {
-  const message = error?.message || 'Erro desconhecido ao sincronizar.';
+  const isStoreConstraintError = error?.code === '23514'
+    && String(error.message || '').includes('app_records_store_name_check');
+  const message = isStoreConstraintError
+    ? 'O Supabase ainda não aceita uma das coleções de dados do aplicativo. Aplique a migration 20261203000200_finalize_app_record_stores.sql no SQL Editor do Supabase. Seus dados continuam salvos neste aparelho e serão enviados quando a sincronização for tentada novamente.'
+    : error?.message || 'Erro desconhecido ao sincronizar.';
   saveLocalStatus('error', message, ownerId);
   window.dispatchEvent(new CustomEvent('pf-supabase-sync-error', { detail: { message, ownerId } }));
 }
@@ -277,18 +285,28 @@ async function resolveQueuedOperation(userId, operation) {
 }
 
 function scheduleQueuePush() {
-  if (!supabaseConfigured) return;
-  currentUser()
+  if (!supabaseConfigured || queuePushPromise) return;
+  let ownerId = '';
+  let completed = false;
+  queuePushPromise = currentUser()
     .then(async (user) => {
       if (!user) return;
-      try {
-        await drainPendingQueue(user.id);
-        saveLocalStatus('synced', '', user.id);
-      } catch (error) {
-        reportSyncError(error, user.id);
-      }
+      ownerId = user.id;
+      await drainPendingQueue(user.id);
+      completed = true;
+      saveLocalStatus('synced', '', user.id);
     })
-    .catch(reportSyncError);
+    .catch((error) => reportSyncError(error, ownerId))
+    .finally(async () => {
+      queuePushPromise = null;
+      if (!completed || !ownerId) return;
+      try {
+        const hasPending = (await readAllRaw('sync_queue')).some((operation) => operation.ownerId === ownerId);
+        if (hasPending) scheduleQueuePush();
+      } catch (error) {
+        reportSyncError(error, ownerId);
+      }
+    });
 }
 
 async function hydrateCloudRecord(row) {

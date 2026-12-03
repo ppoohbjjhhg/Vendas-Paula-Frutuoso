@@ -58,11 +58,11 @@ Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. 
 
 1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
 2. Em **Authentication → Providers**, habilite o provedor de e-mail e senha. Configure a URL do site e as URLs de redirecionamento em **Authentication → URL Configuration** para desenvolvimento e produção.
-3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Eles criam a tabela protegida por RLS e autorizam os registros de serviços prestados, perfil, entradas do caixa e investimentos.
+3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Para corrigir ou atualizar uma instalação existente, execute também `20261203000200_finalize_app_record_stores.sql`; ele atualiza o constraint para aceitar todas as coleções atuais do app.
 4. Copie a URL do projeto e a chave pública (anon/publishable) para `.env.local`, usando `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` conforme `.env.example`. Nunca use a chave `service_role` no app.
 5. Reinicie `npm run dev`. Cada pessoa poderá escolher **Criar conta** na tela inicial; depois do primeiro acesso, configure nome, idade e foto em **Configurações → Meu perfil**.
 
-As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. Em **Configurações → Sincronização na nuvem**, confira o estado e tente novamente. Planilhas, gastos, serviços prestados, entradas do caixa, investimentos e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
+As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. As alterações são enviadas automaticamente quando o Supabase está configurado; ao voltar à conexão ou ao aplicativo, registros pendentes são tentados novamente. Se a migration do Supabase ainda não foi aplicada, os registros permanecem salvos no aparelho até a próxima tentativa bem-sucedida. Em **Configurações → Sincronização na nuvem**, confira o estado. Planilhas, gastos, serviços prestados, entradas do caixa, investimentos e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
 
 ## Firebase AI Logic
 
