@@ -1,4 +1,6 @@
 import { getSupabaseClient, supabaseConfigured } from './supabase.js';
+import { decryptBlob, decryptPayload, encryptBlob, encryptPayload, isEncryptedPayload } from './crypto.js';
+import { getVaultKey } from './vault.js';
 
 const DB_NAME = 'paula-frutuoso-db';
 const DB_VERSION = 8;
@@ -180,17 +182,20 @@ async function deleteLocalValue(storeName, id, ownerId) {
 
 async function upsertCloudRecord(userId, storeName, value) {
   const supabase = await getSupabaseClient();
+  const key = getVaultKey(userId);
   const timestampedValue = withRecordTimestamp(value);
   const payload = { ...timestampedValue };
+  let previousImagePath = '';
   if (storeName === 'notes') {
+    previousImagePath = value.imagePath || '';
     delete payload.image;
     if (value.image instanceof Blob) {
-      const imagePath = `${userId}/${value.id}`;
+      const imagePath = `${userId}/${value.id}.enc`;
       const { error: uploadError } = await supabase.storage
         .from(NOTE_IMAGE_BUCKET)
-        .upload(imagePath, value.image, {
+        .upload(imagePath, await encryptBlob(value.image, key, userId), {
           upsert: true,
-          contentType: value.imageType || value.image.type || 'application/octet-stream',
+          contentType: 'application/octet-stream',
         });
       if (uploadError) throw uploadError;
       payload.imagePath = imagePath;
@@ -201,15 +206,22 @@ async function upsertCloudRecord(userId, storeName, value) {
     owner_id: userId,
     store_name: storeName,
     record_id: value.id,
-    payload,
+    payload: await encryptPayload(payload, key, userId),
     updated_at: timestampedValue.updatedAt,
     deleted: false,
   }, { onConflict: 'owner_id,store_name,record_id' });
   if (error) throw error;
+  if (previousImagePath && previousImagePath !== payload.imagePath) {
+    const { error: removeError } = await supabase.storage
+      .from(NOTE_IMAGE_BUCKET)
+      .remove([previousImagePath]);
+    if (removeError) throw removeError;
+  }
 }
 
 async function deleteCloudRecord(userId, operation) {
   const supabase = await getSupabaseClient();
+  const key = getVaultKey(userId);
   if (operation.storeName === 'notes') {
     const { data, error } = await supabase.from('app_records')
       .select('payload')
@@ -218,10 +230,11 @@ async function deleteCloudRecord(userId, operation) {
       .eq('record_id', operation.recordId)
       .maybeSingle();
     if (error) throw error;
-    if (data?.payload?.imagePath) {
+    const payload = await decryptPayload(data?.payload || {}, key, userId);
+    if (payload?.imagePath) {
       const { error: imageError } = await supabase.storage
         .from(NOTE_IMAGE_BUCKET)
-        .remove([data.payload.imagePath]);
+        .remove([payload.imagePath]);
       if (imageError) throw imageError;
     }
   }
@@ -229,7 +242,7 @@ async function deleteCloudRecord(userId, operation) {
     owner_id: userId,
     store_name: operation.storeName,
     record_id: operation.recordId,
-    payload: {},
+    payload: await encryptPayload({}, key, userId),
     updated_at: operation.updatedAt,
     deleted: true,
   }, { onConflict: 'owner_id,store_name,record_id' });
@@ -277,7 +290,11 @@ async function resolveQueuedOperation(userId, operation) {
   const remoteTimestamp = Date.parse(remote?.updated_at || remote?.payload?.updatedAt || '') || 0;
   if (remote && remoteTimestamp > localTimestamp) {
     if (remote.deleted) await deleteLocalValue(operation.storeName, operation.recordId, userId);
-    else await writeLocalValue(operation.storeName, await hydrateCloudRecord(remote), userId);
+    else {
+      const value = await hydrateCloudRecord(remote, userId);
+      await writeLocalValue(operation.storeName, value, userId);
+      if (!isEncryptedPayload(remote.payload)) await upsertCloudRecord(userId, operation.storeName, value);
+    }
     return;
   }
 
@@ -312,15 +329,18 @@ function scheduleQueuePush() {
   })();
 }
 
-async function hydrateCloudRecord(row) {
+async function hydrateCloudRecord(row, userId) {
   const supabase = await getSupabaseClient();
-  const value = { ...(row.payload || {}), id: row.record_id };
+  const payload = await decryptPayload(row.payload || {}, getVaultKey(userId), userId);
+  const value = { ...(payload || {}), id: row.record_id };
   value.updatedAt ||= row.updated_at;
   if (row.store_name === 'notes' && value.imagePath) {
     const { data, error } = await supabase.storage.from(NOTE_IMAGE_BUCKET).download(value.imagePath);
     if (error) throw error;
-    value.image = data;
-    value.imageType = data.type || value.imageType;
+    value.image = value.imagePath.endsWith('.enc')
+      ? await decryptBlob(data, getVaultKey(userId), userId, value.imageType || 'application/octet-stream')
+      : data;
+    value.imageType ||= value.image.type;
   }
   return value;
 }
@@ -348,6 +368,7 @@ async function syncWithSupabase() {
     const user = await currentUser();
     if (!user) throw new Error('Entre na sua conta antes de sincronizar com o Supabase.');
     ownerId = user.id;
+    getVaultKey(user.id);
     saveLocalStatus('syncing', '', ownerId);
     await drainPendingQueue(user.id);
     const remoteRows = await fetchCloudRecords(user.id);
@@ -384,8 +405,9 @@ async function syncWithSupabase() {
         } else if (remote.deleted) {
           if (local) await deleteLocalValue(storeName, id, user.id);
         } else {
-          const value = await hydrateCloudRecord(remote);
+          const value = await hydrateCloudRecord(remote, user.id);
           await writeLocalValue(storeName, value, user.id);
+          if (!isEncryptedPayload(remote.payload)) await upsertCloudRecord(user.id, storeName, value);
         }
       }
     }

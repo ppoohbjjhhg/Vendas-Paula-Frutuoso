@@ -20,7 +20,7 @@ npm run preview
 
 Cada pessoa cria sua própria conta com e-mail e senha pela tela inicial. O Supabase autentica as contas; a senha nunca é salva pelo app. Se a confirmação de e-mail estiver habilitada no Supabase, a pessoa confirma o endereço antes de entrar.
 
-Os dados são salvos localmente em um espaço separado por conta e sincronizados com Supabase quando conectado. O banco restringe cada conta aos próprios registros por RLS. Use **Configurações → Dados → Exportar dados** para manter um backup independente.
+Os dados são salvos localmente em um espaço separado por conta e sincronizados com Supabase quando conectado. Antes do envio, os registros e imagens de anotações são criptografados no navegador; a chave é derivada da senha da conta e não é enviada ao Supabase. Ao reabrir uma sessão autenticada, informe a senha para desbloquear os dados. O banco restringe cada conta aos próprios registros por RLS. Use **Configurações → Dados → Exportar dados** para manter um backup independente.
 
 Registros locais criados antes da atualização e ainda não sincronizados não são associados automaticamente a uma conta, para evitar que outra pessoa no mesmo aparelho receba esses dados. Se existirem, **Configurações** mostrará a opção de transferi-los para a conta atual após confirmação.
 
@@ -56,13 +56,17 @@ Em **Lembretes**, escolha **Definir lembrete** para selecionar data e horário. 
 
 ## Configurar o Supabase
 
+Consulte [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) para instruções de instalação, migração segura de uma produção existente, RLS e criptografia.
+
 1. Crie um projeto no [Supabase](https://supabase.com/dashboard).
 2. Em **Authentication → Providers**, habilite o provedor de e-mail e senha. Configure a URL do site e as URLs de redirecionamento em **Authentication → URL Configuration** para desenvolvimento e produção.
-3. No **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Para corrigir ou atualizar uma instalação existente, execute também `20261203000200_finalize_app_record_stores.sql`; ele atualiza o constraint para aceitar todas as coleções atuais do app.
+3. Em um projeto novo, no **SQL Editor**, execute os arquivos SQL em `supabase/migrations` em ordem. Em uma produção existente, siga primeiro [SUPABASE_SETUP.md](./SUPABASE_SETUP.md); não reaplique as migrações antigas sem verificar o esquema.
 4. Copie a URL do projeto e a chave pública (anon/publishable) para `.env.local`, usando `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` conforme `.env.example`. Nunca use a chave `service_role` no app.
 5. Reinicie `npm run dev`. Cada pessoa poderá escolher **Criar conta** na tela inicial; depois do primeiro acesso, configure nome, idade e foto em **Configurações → Meu perfil**.
 
 As gravações são locais primeiro e aguardam sincronização quando estiver sem rede. As alterações são enviadas automaticamente quando o Supabase está configurado; ao voltar à conexão ou ao aplicativo, registros pendentes são tentados novamente. Se a migration do Supabase ainda não foi aplicada, os registros permanecem salvos no aparelho até a próxima tentativa bem-sucedida. Em **Configurações → Sincronização na nuvem**, confira o estado. Planilhas, gastos, serviços prestados, entradas do caixa, investimentos e perfil entram na exportação JSON. Mantenha exportações periódicas de backup.
+
+O conteúdo novo e migrado é criptografado no cliente com AES-256-GCM; o backend mantém metadados de sincronização e ciphertext. O armazenamento local do navegador não é criptografado por esta funcionalidade. A senha da conta é necessária para reabrir dados criptografados; uma redefinição de senha sem acesso à senha anterior pode tornar esses dados irrecuperáveis.
 
 ## Firebase AI Logic
 

@@ -5,7 +5,16 @@ import '../css/responsive.css';
 import '../css/themes.css';
 import { createIcons, icons } from 'lucide';
 
-import { login, registerAccount, isAuthenticated, logout, loginTemplate } from './auth.js';
+import {
+  login,
+  registerAccount,
+  isAuthenticated,
+  getCurrentUser,
+  isCurrentVaultUnlocked,
+  unlockCurrentVault,
+  logout,
+  loginTemplate,
+} from './auth.js';
 import { Router } from './router.js';
 import { shellTemplate, updateShellProfile } from '../components/sidebar.js';
 import { renderDashboard } from './dashboard.js';
@@ -44,6 +53,11 @@ async function boot() {
     await renderHome();
     return;
   }
+  const user = await getCurrentUser();
+  if (user && !(await isCurrentVaultUnlocked())) {
+    await renderLogin('unlock', '', user.email || '');
+    return;
+  }
   if (supabaseConfigured) {
     try {
       await syncWithSupabase();
@@ -71,11 +85,11 @@ async function renderHome() {
   });
 }
 
-async function renderLogin(mode = 'login', notice = '') {
+async function renderLogin(mode = 'login', notice = '', email = '') {
   applyTheme('classic', false);
-  app.innerHTML = loginTemplate(mode, supabaseConfigured, notice);
+  app.innerHTML = loginTemplate(mode, supabaseConfigured, notice, email);
   createIcons({ icons });
-  document.querySelector('#back-to-home')?.addEventListener('click', renderHome);
+  document.querySelector('#back-to-home')?.addEventListener('click', mode === 'unlock' ? handleLogout : renderHome);
   if (!supabaseConfigured) return;
 
   document.querySelector('#toggle-password')?.addEventListener('click', () => {
@@ -100,6 +114,8 @@ async function renderLogin(mode = 'login', notice = '') {
           await renderLogin('login', 'Conta criada. Confirme seu e-mail pelo link enviado antes de entrar.');
           return;
         }
+      } else if (mode === 'unlock') {
+        await unlockCurrentVault(password);
       } else {
         await login(email, password);
       }
