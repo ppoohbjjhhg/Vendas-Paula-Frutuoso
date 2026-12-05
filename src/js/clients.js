@@ -3,6 +3,7 @@ import { formatMoney, formatDate, phoneMask, todayISO, escapeHTML } from './util
 import { openModal, closeModal } from './modal.js';
 import { toast } from './toast.js';
 import { saleForm } from './sales.js';
+import { createIcons } from './icons.js';
 
 export async function renderClients(container) {
   const clients = await database.getAll('clients');
@@ -49,6 +50,7 @@ function renderTable(target, clients, sales, search, filter) {
   target.innerHTML = rows.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Cliente</th><th>Telefone</th><th>Total comprado</th><th>Saldo devedor</th><th>Situação</th></tr></thead><tbody>${rows.map((row) => `
     <tr data-id="${escapeHTML(row.id)}"><td><strong>${escapeHTML(row.name)}</strong></td><td>${escapeHTML(row.phone || '-')}</td><td>${formatMoney(row.bought)}</td><td class="${row.pending ? 'amount-negative' : ''}">${formatMoney(row.pending)}</td><td><span class="badge ${row.overdue ? 'badge-danger' : row.pending ? 'badge-warning' : 'badge-success'}">${row.overdue ? 'Atrasado' : row.pending ? 'Pendente' : 'Em dia'}</span></td></tr>`).join('')}</tbody></table></div>` :
     '<div class="empty-state"><i data-lucide="users"></i><div>Nenhum cliente encontrado</div></div>';
+  createIcons();
   target.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => clientProfile(tr.dataset.id)));
 }
 

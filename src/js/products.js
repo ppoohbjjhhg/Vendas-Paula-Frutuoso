@@ -2,6 +2,7 @@ import { database } from './database.js';
 import { formatMoney, parseMoney, escapeHTML } from './utils.js';
 import { openModal, closeModal } from './modal.js';
 import { toast } from './toast.js';
+import { createIcons } from './icons.js';
 
 export async function renderProducts(container) {
   const products = await database.getAll('products');
@@ -25,6 +26,7 @@ function draw(products, target, search) {
     const stock = Number(product.stock);
     return `<tr data-id="${escapeHTML(product.id)}"><td><strong>${escapeHTML(product.name)}</strong></td><td>${escapeHTML(product.brand || '-')}</td><td>${escapeHTML(product.category || '-')}</td><td>${formatMoney(product.cost)}</td><td>${formatMoney(product.salePrice)}</td><td>${margin.toFixed(1)}%</td><td>${Number.isFinite(stock) && stock >= 0 ? stock : '-'}</td></tr>`;
   }).join('')}</tbody></table></div>` : '<div class="empty-state"><i data-lucide="package"></i><div>Nenhum produto encontrado</div></div>';
+  createIcons();
   target.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', async () => productForm(draw, await database.get('products', tr.dataset.id))));
 }
 

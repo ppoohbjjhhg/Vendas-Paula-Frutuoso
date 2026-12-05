@@ -4,8 +4,8 @@
   "description": "Organize clientes, vendas e finanças do seu negócio",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F8FF",
-  "theme_color": "#155EEF",
+  "background_color": "#F4F7FC",
+  "theme_color": "#F4F7FC",
   "lang": "pt-BR",
   "icons": [
     { "src": "/icons/novalogoazul.png", "sizes": "1254x1254", "type": "image/png", "purpose": "any" }

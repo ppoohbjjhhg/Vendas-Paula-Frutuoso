@@ -28,16 +28,24 @@ Procedimento manual sugerido:
 
 1. Faça um backup do banco e uma exportação independente dos dados antes de qualquer implantação.
 2. No SQL Editor, confira somente leitura que `app_records` existe, RLS está habilitada, as policies de SELECT/INSERT/UPDATE comparam `owner_id` a `auth.uid()`, e o número de registros/proprietários esperado permanece igual.
-3. Revise as migrations existentes e as novas `20261205000000_harden_zero_knowledge_vault.sql` e `20261205010000_add_record_revision_sync.sql` em homologação. Elas alteram restrições/RLS e adicionam a RPC atômica; os testes locais são estáticos e não substituem validação PostgreSQL.
+3. Revise e teste em homologação `20261205000000_harden_zero_knowledge_vault.sql` e `20261205010000_add_record_revision_sync.sql`. Elas endurecem restrições/RLS e instalam a RPC; os testes locais são estáticos e não substituem validação PostgreSQL.
 4. Não aplicamos nenhuma migration remota nesta etapa. Não aplique em produção sem ensaio de restauração, revisão SQL/RLS e aprovação operacional.
 5. Valide em homologação login, MFA, criação/recuperação do cofre, sincronização com conflito e acesso com duas contas fictícias. Verifique que contagens, proprietários, IDs e valores financeiros permanecem corretos.
 6. Mantenha backups operacionais até confirmar a integridade. O backup `.pfbackup` exportado pelo app ainda não tem fluxo de restauração.
+
+### Publicacao coordenada do frontend e das permissoes
+
+- A migration `20261205010000_add_record_revision_sync.sql` instala a RPC, mas preserva temporariamente INSERT/UPDATE diretos para clientes antigos.
+- Primeiro aplique as migrations aditivas em homologacao, publique o frontend que usa a RPC e monitore sincronizacao e filas offline.
+- Atualize/retire os clientes e Service Workers antigos e confirme que todas as filas legadas foram drenadas antes de aplicar `20261205020000_revoke_legacy_app_record_writes.sql`.
+- A revogacao final deve ser uma etapa operacional separada. Nao execute essa migration enquanto clientes antigos ou offline ainda puderem gravar diretamente.
+- A politica de AAL2 segue opt-in; habilite-a separadamente somente depois de validar TOTP/AAL2 e o frontend atualizado.
 
 Para registrar esse SQL no sistema de migrations em uma etapa futura, reconcilie primeiro o histórico com o schema real, usando um dump e revisão operacional. Não marque as migrations antigas como aplicadas sem verificar cada objeto e policy no projeto.
 
 ## RLS e grants esperados
 
-A migration do cofre mantém isolamento por proprietário; a migration de hardening adiciona políticas de UPDATE e restrições condicionais por formato. A revisão/RPC usa controle de revisão e operação no servidor. Verifique os grants e policies no schema real antes da implantação.
+A migration do cofre mantém isolamento por proprietário; as policies RESTRICTIVE de hardening aplicam proprietário e AAL2 a registros, cofres e Storage `note-images`, mesmo diante de policies permissivas adicionais. Exclusões de registros são soft deletes pela RPC. Verifique os grants e policies no schema real antes da implantação.
 
 A exigência global de AAL2 fica desativada por padrão na tabela `app_auth_policy` para adesão gradual. Habilitá-la é configuração manual e deve ocorrer somente depois de cadastrar/testar TOTP para as contas afetadas; o cliente não deve ser implantado como se isso já estivesse ativo.
 
@@ -58,5 +66,6 @@ Nao executadas e nao publicadas automaticamente:
 
 - `20261205000000_harden_zero_knowledge_vault.sql`: adiciona metadados de envelope, recuperacao e restrictions aditivas.
 - `20261205010000_add_record_revision_sync.sql`: adiciona revision e operation_id para concorrencia e idempotencia.
+- `20261205020000_revoke_legacy_app_record_writes.sql`: revoga INSERT/UPDATE diretos; aplicar somente depois da migracao do frontend e drenagem das filas antigas.
 
-Aplique somente em ambiente de teste depois de backup. Em producao, revise o SQL, aplique manualmente no SQL Editor e valide RLS antes de liberar o cliente.
+Aplique somente em ambiente de teste depois de backup. Em producao, revise o SQL, coordene a sequencia com o frontend, aplique manualmente no SQL Editor e valide RLS antes de liberar o cliente.

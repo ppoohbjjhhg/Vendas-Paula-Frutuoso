@@ -1,41 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap');
-
 :root {
   --white: #FFFFFF;
-  --background: #F4F8FF;
+  --background: #F4F7FC;
+  --surface: #FFFFFF;
+  --surface-muted: #F3F6FA;
+  --border: #DCE3ED;
+  --text-primary: #252D3A;
+  --text-secondary: #596579;
+  --success: #18864B;
+  --warning: #9A5A00;
+  --danger: #B42318;
   --pink-light: #EAF1FF;
   --pink-soft: #CAD9FF;
   --pink-medium: #8FB0FF;
-  --pink-primary: #3677F5;
+  --pink-primary: #2869E9;
   --pink-dark: #155EEF;
-  --text-primary: #333333;
-  --text-secondary: #888888;
-  --success: #27AE60;
-  --warning: #E5A23C;
-  --danger: #E05252;
-  --surface: #FFFFFF;
-  --surface-muted: #F3F7FF;
-  --border: #E1E9F7;
-  --shadow: 0 8px 30px rgba(21, 94, 239, .08);
-  --glass-surface: rgba(255, 255, 255, .66);
-  --glass-surface-strong: rgba(255, 255, 255, .82);
-  --glass-border: rgba(255, 255, 255, .78);
-  --glass-highlight: rgba(255, 255, 255, .72);
-  --glass-shadow: 0 16px 42px rgba(30, 65, 125, .09), inset 0 1px 0 var(--glass-highlight);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --control-height: 44px;
+  --transition-fast: 140ms ease;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .08);
+  --glass-surface: var(--surface);
+  --glass-surface-strong: var(--surface);
+  --glass-border: var(--border);
+  --glass-highlight: transparent;
+  --glass-shadow: var(--shadow);
   --sidebar-width: 252px;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 html, body, #app { min-height: 100%; }
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 9% 0%, rgba(202, 217, 255, .48), transparent 34rem),
-    radial-gradient(ellipse at 92% 18%, rgba(255, 255, 255, .9), transparent 30rem),
-    var(--background);
+  background: var(--background);
   color: var(--text-primary);
-  font-family: "DM Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color .18s ease, color .18s ease;
 }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
@@ -45,3 +55,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.9; }
 .hidden { display: none !important; }
+.field-optional { color: var(--text-secondary); font-size: 11px; font-weight: 400; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

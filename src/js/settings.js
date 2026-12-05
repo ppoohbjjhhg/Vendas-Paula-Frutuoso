@@ -3,30 +3,18 @@ import { toast } from './toast.js';
 import { database, getCloudStatus, syncWithSupabase } from './database.js';
 import { supabaseConfigured } from './supabase.js';
 import { notificationsSupported, notificationsEnabled, notificationPermission, requestNotifications, disableNotifications } from './notifications.js';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 import { escapeHTML, safeImageSource } from './utils.js';
 import { challengeTotp, enrollTotp, getAuthenticationAssuranceLevel, getCurrentUser, listMfaFactors, unenrollTotp } from './auth.js';
 import { rotateRecoverySecret } from './vault.js';
 import { encryptBackup } from './crypto.js';
+import { applyTheme, getSavedThemePreference, normalizeThemePreference, themeOptions } from './theme.js';
 
-export const themeOptions=[
-  ['dark','Escuro'],
-  ['soft','Rosa e branco'],
-  ['classic','Azul e branco'],
-  ['sage','Verde e branco'],
-];
-
-export function applyTheme(theme,persist=true){
-  const selectedTheme=themeOptions.some(([key])=>key===theme)?theme:'classic';
-  const removedThemes=[...themeOptions.map(([key])=>`theme-${key}`),'theme-minimal','theme-lilac','theme-ocean','theme-sunset','theme-sand'];
-  document.body.classList.remove(...removedThemes);
-  if(selectedTheme!=='classic')document.body.classList.add(`theme-${selectedTheme}`);
-  if(persist)localStorage.setItem('pf-theme',selectedTheme);
-}
+export { applyTheme, themeOptions } from './theme.js';
 
 export async function renderSettings(container){
-  const active=localStorage.getItem('pf-theme')||'classic';
   let profile=await database.get('profiles','profile');
+  const active=normalizeThemePreference(profile?.themePreference || getSavedThemePreference());
   const legacyData=await database.getLegacyDataSummary();
   const legacyCount=legacyData.quarantined || 0;
   const notificationStatus = notificationPermission();
@@ -46,15 +34,24 @@ export async function renderSettings(container){
       <div class="panel-header"><h2>Meu perfil</h2></div>
       <form id="profile-form">
         <div class="profile-editor">
-          <img class="profile-editor-avatar" id="profile-avatar-preview" src="${escapeHTML(safeImageSource(profile?.avatarDataUrl))}" alt="Prévia da foto do perfil" />
-          <div class="profile-editor-fields">
-            <div class="field"><label for="profile-photo">Foto de perfil</label><input class="input" id="profile-photo" name="photo" type="file" accept="image/*" /></div>
-            <p class="profile-photo-help">Opcional. A foto será reduzida para guardar com seu perfil.</p>
+          <div class="profile-avatar-control">
+            <div class="profile-avatar-wrap">
+              <img class="profile-editor-avatar ${profile?.avatarDataUrl ? '' : 'hidden'}" id="profile-avatar-preview" src="${escapeHTML(safeImageSource(profile?.avatarDataUrl))}" alt="Foto de perfil" />
+              <span class="profile-avatar-initials ${profile?.avatarDataUrl ? 'hidden' : ''}" id="profile-avatar-initials">${escapeHTML(profileInitials(profile?.name))}</span>
+              <button class="profile-avatar-trigger" id="profile-photo-trigger" type="button" aria-label="Alterar foto de perfil"><i data-lucide="camera" aria-hidden="true"></i></button>
+            </div>
+            <input class="visually-hidden" id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar foto de perfil" tabindex="-1" />
+            <div class="profile-editor-fields">
+              <p class="profile-photo-title">Foto de perfil</p>
+              <p class="profile-photo-help">Opcional. JPEG, PNG ou WebP, até 10 MB. A imagem é reduzida antes de ser salva.</p>
+              <button class="btn btn-ghost profile-photo-remove" id="remove-profile-photo" type="button" ${profile?.avatarDataUrl ? '' : 'hidden'}>Remover foto</button>
+              <p class="profile-photo-status" id="profile-photo-status" role="status" aria-live="polite"></p>
+            </div>
           </div>
         </div>
         <div class="form-grid">
           <div class="field"><label for="profile-name">Nome</label><input class="input" id="profile-name" name="name" maxlength="80" autocomplete="name" value="${escapeHTML(profile?.name || '')}" required /></div>
-          <div class="field"><label for="profile-age">Idade</label><input class="input" id="profile-age" name="age" type="number" min="1" max="120" value="${profile?.age ? escapeHTML(profile.age) : ''}" required /></div>
+          <div class="field"><label for="profile-age">Idade <span class="field-optional">(opcional)</span></label><input class="input" id="profile-age" name="age" type="number" min="1" max="120" value="${profile?.age ? escapeHTML(profile.age) : ''}" /></div>
         </div>
         <div class="modal-footer settings-profile-actions"><button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Salvar perfil</button></div>
       </form>
@@ -77,21 +74,29 @@ export async function renderSettings(container){
         <p style="color:var(--text-secondary);font-size:13px">Há registros sem proprietário comprovado. Eles permanecem em quarentena e não serão associados à conta atual automaticamente.</p>
       </section>
     ` : ''}
-    <section class="card panel">
-      <div class="panel-header"><h2>Tema</h2></div>
-      <div class="shortcuts">${themeOptions.map(([key,label])=>`<button class="shortcut theme-option ${active===key?'active':''}" data-theme="${key}"><span class="shortcut-icon"><i data-lucide="palette"></i></span><span>${label}</span></button>`).join('')}</div>
-      <div class="panel-header" style="margin-top:24px"><h2>Notificações</h2><span class="badge ${notificationsEnabled()?'badge-success':'badge-neutral'}">${notificationLabel}</span></div>
-      <p style="color:var(--text-secondary);font-size:13px;margin-top:-8px">Receba um aviso diário sobre cobranças vencidas, vencimentos de hoje e pendências dos próximos três dias.</p>
+    <section class="card panel settings-section" aria-labelledby="settings-appearance-heading">
+      <div class="panel-header"><h2 id="settings-appearance-heading">Aparência</h2></div>
+      <div class="theme-options" role="group" aria-label="Preferência de tema">${themeOptions.map(([key,label])=>`<button class="shortcut theme-option ${active===key?'active':''}" type="button" data-theme="${key}" aria-pressed="${active===key}"><span class="shortcut-icon"><i data-lucide="${key==='system'?'sun-moon':key==='dark'?'moon':'sun'}"></i></span><span>${label}${key==='system'?' (sistema)':''}</span></button>`).join('')}</div>
+    </section>
+    <section class="card panel settings-section" aria-labelledby="settings-notifications-heading">
+      <div class="panel-header"><h2 id="settings-notifications-heading">Notificações</h2><span class="badge ${notificationsEnabled()?'badge-success':'badge-neutral'}">${notificationLabel}</span></div>
+      <p class="settings-description">Receba um aviso diário sobre cobranças vencidas, vencimentos de hoje e pendências dos próximos três dias.</p>
       ${notificationsEnabled()
         ? '<button class="btn btn-ghost" id="disable-notifications"><i data-lucide="bell-off"></i> Desativar notificações</button>'
         : '<button class="btn btn-primary" id="enable-notifications"><i data-lucide="bell"></i> Ativar notificações</button>'}
-      <div class="panel-header" style="margin-top:24px"><h2>Sincronização na nuvem</h2><span class="badge badge-neutral" id="cloud-sync-badge">Verificando</span></div>
-      <p id="cloud-sync-detail" style="color:var(--text-secondary);font-size:13px;margin-top:-8px">Consultando o estado da sua conexão segura.</p>
+    </section>
+    <section class="card panel settings-section" aria-labelledby="settings-sync-heading">
+      <div class="panel-header"><h2 id="settings-sync-heading">Sincronização na nuvem</h2><span class="badge badge-neutral" id="cloud-sync-badge">Verificando</span></div>
+      <p class="settings-description" id="cloud-sync-detail">Consultando o estado da sua conexão segura.</p>
       <button class="btn btn-secondary" id="sync-now" ${supabaseConfigured ? '' : 'disabled'}><i data-lucide="cloud"></i> Sincronizar agora</button>
-      <div class="panel-header" style="margin-top:24px"><h2>Dados</h2></div>
+    </section>
+    <section class="card panel settings-section" aria-labelledby="settings-data-heading">
+      <div class="panel-header"><h2 id="settings-data-heading">Dados e privacidade</h2></div>
+      <div class="settings-data-actions">
       <button class="btn btn-secondary" id="export-data"><i data-lucide="download"></i> Exportar dados</button>
       <button class="btn btn-secondary" id="cleanup-orphaned-images" type="button">Verificar imagens órfãs</button>
-      <button class="btn btn-danger" id="reset-data" style="margin-left:8px"><i data-lucide="trash-2"></i> Limpar dados</button>
+      <button class="btn btn-danger" id="reset-data"><i data-lucide="trash-2"></i> Limpar dados</button>
+      </div>
     </section>`;
   updateCloudPanel(container);
   container.querySelector('#setup-totp')?.addEventListener('click', async () => {
@@ -108,7 +113,7 @@ export async function renderSettings(container){
           closeModal();
           toast('Autenticação em duas etapas ativada.');
           await renderSettings(container);
-          createIcons({ icons });
+          createIcons();
         } catch {
           toast('Não foi possível verificar o código. Tente novamente.');
         }
@@ -122,7 +127,7 @@ export async function renderSettings(container){
       await unenrollTotp(verifiedTotp.id);
       toast('Fator TOTP removido.');
       await renderSettings(container);
-      createIcons({ icons });
+      createIcons();
     } catch (error) {
       toast(`Não foi possível remover MFA: ${error.message}`);
     }
@@ -152,7 +157,7 @@ export async function renderSettings(container){
         done.addEventListener('click', async () => {
           closeModal();
           await renderSettings(container);
-          createIcons({ icons });
+          createIcons();
         });
       } catch (error) {
         toast(`Não foi possível rotacionar o segredo: ${error.message}`);
@@ -162,13 +167,50 @@ export async function renderSettings(container){
   });
   const photoInput=container.querySelector('#profile-photo');
   const avatarPreview=container.querySelector('#profile-avatar-preview');
-  let previewUrl='';
-  photoInput.addEventListener('change',()=>{
-    if(previewUrl)URL.revokeObjectURL(previewUrl);
+  const avatarInitials=container.querySelector('#profile-avatar-initials');
+  const photoStatus=container.querySelector('#profile-photo-status');
+  const removePhotoButton=container.querySelector('#remove-profile-photo');
+  let selectedPhotoDataUrl='';
+  let removePhoto=false;
+  container.querySelector('#profile-photo-trigger').addEventListener('click',()=>photoInput.click());
+  photoInput.addEventListener('change',async()=>{
     const file=photoInput.files?.[0];
     if(!file)return;
-    previewUrl=URL.createObjectURL(file);
-    avatarPreview.src=previewUrl;
+    const trigger=container.querySelector('#profile-photo-trigger');
+    trigger.disabled=true;
+    trigger.setAttribute('aria-busy','true');
+    photoStatus.textContent='Preparando prévia da foto…';
+    try{
+      selectedPhotoDataUrl=await resizeProfilePhoto(file);
+      removePhoto=false;
+      avatarPreview.src=selectedPhotoDataUrl;
+      avatarPreview.classList.remove('hidden');
+      avatarInitials.classList.add('hidden');
+      removePhotoButton.hidden=false;
+      photoStatus.textContent='Prévia pronta. Salve o perfil para aplicar a foto.';
+    }catch(error){
+      photoInput.value='';
+      photoStatus.textContent=error.message;
+      toast(`Não foi possível preparar a foto: ${error.message}`);
+    }finally{
+      trigger.disabled=false;
+      trigger.removeAttribute('aria-busy');
+    }
+  });
+  removePhotoButton.addEventListener('click',()=>{
+    selectedPhotoDataUrl='';
+    removePhoto=true;
+    photoInput.value='';
+    avatarPreview.classList.add('hidden');
+    avatarPreview.removeAttribute('src');
+    avatarInitials.classList.remove('hidden');
+    avatarInitials.textContent=profileInitials(container.querySelector('#profile-name').value);
+    removePhotoButton.hidden=true;
+    photoStatus.textContent='A foto será removida ao salvar o perfil.';
+  });
+  container.querySelector('#profile-name').addEventListener('input',(event)=>{
+    if(!avatarPreview.classList.contains('hidden')&&!removePhoto)return;
+    avatarInitials.textContent=profileInitials(event.currentTarget.value);
   });
   container.querySelector('#profile-form').addEventListener('submit',async(event)=>{
     event.preventDefault();
@@ -177,25 +219,26 @@ export async function renderSettings(container){
     const button=form.querySelector('[type="submit"]');
     const fields=new FormData(form);
     const name=String(fields.get('name')||'').trim();
-    const age=Number(fields.get('age'));
-    if(!name||!Number.isInteger(age)||age<1||age>120){
-      toast('Informe seu nome e uma idade válida.');
+    const ageValue=String(fields.get('age')||'').trim();
+    const age=Number(ageValue);
+    if(!name||(ageValue&&(!Number.isInteger(age)||age<1||age>120))){
+      toast('Informe seu nome e, se desejar, uma idade entre 1 e 120.');
       return;
     }
     button.disabled=true;
     try{
-      const selectedPhoto=photoInput.files?.[0];
-      const avatarDataUrl=selectedPhoto
-        ? await resizeProfilePhoto(selectedPhoto)
-        : profile?.avatarDataUrl||'';
+      const avatarDataUrl=removePhoto?'':selectedPhotoDataUrl||profile?.avatarDataUrl||'';
+      const updatedProfile={...(profile||{}),id:'profile',name,avatarDataUrl};
+      if(ageValue)updatedProfile.age=age;
+      else delete updatedProfile.age;
       const saved=await database.put('profiles',{
-        ...(profile||{}),
-        id:'profile',
-        name,
-        age,
-        avatarDataUrl,
+        ...updatedProfile,
       });
       profile=saved;
+      selectedPhotoDataUrl='';
+      removePhoto=false;
+      photoStatus.textContent='Perfil salvo.';
+      removePhotoButton.hidden=!saved.avatarDataUrl;
       window.dispatchEvent(new CustomEvent('pf-profile-updated',{detail:saved}));
       toast('Perfil salvo');
     }catch(error){
@@ -204,7 +247,20 @@ export async function renderSettings(container){
       button.disabled=false;
     }
   });
-  container.querySelectorAll('.theme-option').forEach((button)=>button.addEventListener('click',()=>{applyTheme(button.dataset.theme);container.querySelectorAll('.theme-option').forEach((item)=>item.classList.remove('active'));button.classList.add('active');}));
+  container.querySelectorAll('.theme-option').forEach((button)=>button.addEventListener('click',async()=>{
+    const preference=button.dataset.theme;
+    applyTheme(preference);
+    container.querySelectorAll('.theme-option').forEach((item)=>{
+      const isActive=item===button;
+      item.classList.toggle('active',isActive);
+      item.setAttribute('aria-pressed',String(isActive));
+    });
+    try{
+      profile=await database.put('profiles',{...(profile||{}),id:'profile',themePreference:preference});
+    }catch(error){
+      toast(`O tema foi aplicado neste aparelho, mas não foi sincronizado com a conta: ${error.message}`);
+    }
+  }));
   container.querySelector('#export-data').addEventListener('click',async()=>{
     try{
       await exportData();
@@ -241,14 +297,14 @@ export async function renderSettings(container){
       await requestNotifications();
       toast('Notificações ativadas');
       await renderSettings(container);
-      createIcons({ icons });
+      createIcons();
     } catch (error) { toast(error.message); }
   });
   container.querySelector('#disable-notifications')?.addEventListener('click',async()=>{
     disableNotifications();
     toast('Notificações desativadas');
     await renderSettings(container);
-    createIcons({ icons });
+    createIcons();
   });
   container.querySelector('#reset-data').addEventListener('click',()=>{
     openModal('Limpar todos os dados','Esta ação excluirá clientes, produtos, vendas, pagamentos, serviços prestados, entradas do caixa, investimentos, perfil e planilhas de gastos.','<button class="btn btn-ghost" id="cancel-reset">Cancelar</button><button class="btn btn-danger" id="confirm-reset">Excluir dados</button>');
@@ -280,6 +336,13 @@ async function resizeProfilePhoto(file){
     reader.onerror=()=>reject(reader.error||new Error('Não foi possível ler a foto.'));
     reader.readAsDataURL(blob);
   });
+}
+
+function profileInitials(name=''){
+  const words=String(name).trim().split(/\s+/).filter(Boolean);
+  return words.length>1
+    ? `${words[0][0]}${words.at(-1)[0]}`.toLocaleUpperCase('pt-BR')
+    : (words[0]?.slice(0,2)||'F').toLocaleUpperCase('pt-BR');
 }
 
 async function updateCloudPanel(container){

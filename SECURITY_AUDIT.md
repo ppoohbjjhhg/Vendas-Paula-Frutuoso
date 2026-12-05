@@ -1,28 +1,22 @@
 # Auditoria de seguranca
 
-## Diagnostico inicial
-- Cofre legado derivava diretamente da senha da conta; senha de autenticacao podia derivar a chave dos dados.
-- Dados sensiveis eram persistidos em IndexedDB sem criptografia local.
-- O banco e o Storage ja possuiam RLS basica, mas o cofre nao possuia envelope encryption e recuperacao independente.
-- A fila persistia payloads em texto e podia remover operacoes sem confirmar revisao.
-- O service worker fazia cache generico de respostas GET.
-- Havia uso amplo de templates HTML, exigindo validacao de IDs e atributos.
+## Correcoes desta revisao
+- CHECKs do cofre agora rejeitam resultados SQL `NULL` e validam campos obrigatorios, tipos, nomes/quantidade de chaves e tamanhos Base64 dos envelopes V2 produzidos por `crypto.js`.
+- A compatibilidade legada permanece explicita: linhas com `format IS NULL` precisam dos metadados legados validos; a migration nao reescreve nem apaga registros. A conversao ocorre somente pelo fluxo de migracao iniciado pelo usuario.
+- A RPC `apply_app_record_operation` rejeita parametros obrigatorios nulos, exige AAL2 quando a politica pede e valida a estrutura do envelope antes de gravar.
+- A idempotencia compara todos os dados originais da operacao e conserva o resultado de conflitos. O envelope criptografado de cada operacao fica persistido na fila local para retries repetirem exatamente o mesmo payload.
+- As policies conhecidas de `app_records`, `app_vaults` e do bucket privado `note-images` foram revistas. Policies RESTRICTIVE reforcam proprietario e AAL2 contra permissoes permissivas adicionais; o Storage mantem os caminhos isolados pelo primeiro diretorio do ID autenticado.
+- Exclusao de registros continua sendo soft delete pela RPC. A migration revoga exclusao direta; a revogacao de INSERT/UPDATE foi separada para uma migration posterior, condicionada a atualizacao dos clientes.
 
-## Correcoes aplicadas nesta etapa
-- AES-256-GCM com AAD por usuario, colecao e registro.
-- Cofre DEK/KEK de envelope, PBKDF2-SHA-256 com 600.000 iteracoes versionado.
-- Segredo de recuperacao aleatorio de 256 bits e segunda copia cifrada da DEK.
-- Persistencia local cifrada para registros de nuvem.
-- Payload da sync_queue cifrado localmente.
-- Migracao legada explicita e verificavel; nenhum registro antigo e apagado antes da verificacao local.
-- Headers CSP/HSTS e restricao de cache PWA.
-- Retentativas com backoff, jitter e cancelamento por logout.
-- Migrations aditivas para vaults e revisao de registros.
+## Publicacao coordenada
+1. Em homologacao, reconcilie o schema e aplique, em ordem, as migrations de hardening e da RPC. Nao aplique a migration posterior de revogacao de escrita nesta fase.
+2. Publique o frontend que sincroniza pela RPC e confirme funcionamento, filas pendentes drenadas e uso de MFA nos fluxos aplicaveis. A compatibilidade depende de clientes em producao que ainda possam escrever diretamente.
+3. Atualize/retire clientes antigos, incluindo sessoes e Service Workers ativos; acompanhe filas offline ate confirmar que nao ha gravacoes legadas pendentes.
+4. Somente depois dessa verificacao, avalie aplicar `20261205020000_revoke_legacy_app_record_writes.sql`. Ative `app_auth_policy.require_aal2` separadamente, apos validar TOTP e AAL2 no cliente.
+5. Em cada etapa, faca backup, ensaio de restauracao e validacao RLS/Storage com contas de teste. Nenhuma migration remota foi executada nesta revisao.
 
-## Vulnerabilidades restantes
-- MFA TOTP requer configuracao manual no painel Supabase e incorporacao final da tela.
-- Rotacao completa da senha de cofres apos redefinicao da senha Supabase requer fluxo adicional.
-- A arquitetura nao elimina risco de XSS ou dispositivo comprometido enquanto o cofre esta desbloqueado.
-- Verificacao de conflitos financeiros deve exigir confirmacao humana em casos ambiguos.
-- Revisao automatica de historico Git e secret scanning depende do CI.
-- Restauracao, isolamento RLS com duas contas e testes de navegador nao podem ser executados neste ambiente sem credenciais.
+## Validacao e pendencias
+- Testes locais de criptografia e verificacoes estaticas das migrations: ver [SECURITY_TEST_REPORT.md](./SECURITY_TEST_REPORT.md).
+- Nao foram executadas migrations PostgreSQL, testes remotos de RLS/Storage com duas contas, TOTP/AAL2 real ou testes de navegador. As migrations precisam de revisao e ensaio em homologacao antes de producao.
+- A exigencia global de AAL2 permanece opt-in (`app_auth_policy.require_aal2` inicia em `false`).
+- Continua pendente a restauracao pela interface do backup `.pfbackup`; XSS, extensoes, malware e comprometimento do dispositivo podem expor dados enquanto o cofre estiver aberto. O modelo nao e Zero Knowledge absoluto e nao declara conformidade automatica com a LGPD.

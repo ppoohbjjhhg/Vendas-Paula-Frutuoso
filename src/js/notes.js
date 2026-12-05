@@ -2,7 +2,7 @@ import { database } from './database.js';
 import { formatDate, escapeHTML, formatMoney, phoneMask, todayISO } from './utils.js';
 import { openModal, closeModal } from './modal.js';
 import { toast } from './toast.js';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 import { transcribeHandwrittenNote } from './ai-notes.js';
 
 const noteImageUrls = new Set();
@@ -65,7 +65,7 @@ function showCapturePreview(image) {
     </div>`);
   const preview = document.querySelector('#note-preview-image');
   preview.src = imageUrl;
-  createIcons({ icons });
+  createIcons();
   const cancel = () => {
     revokeNoteImageURL(imageUrl);
     closeModal();
@@ -158,7 +158,7 @@ export async function renderNotes(container) {
       toast(`Não foi possível excluir a foto: ${error.message}`);
     }
   }));
-  createIcons({ icons });
+  createIcons();
 }
 
 async function confirmTranscription(id, button) {
@@ -178,7 +178,7 @@ async function confirmTranscription(id, button) {
       <button class="btn btn-ghost" id="cancel-ai">Cancelar</button>
       <button class="btn btn-primary" id="start-ai" disabled><i data-lucide="sparkles"></i> Enviar e transcrever</button>
     </div>`);
-  createIcons({ icons });
+  createIcons();
   const confirm = document.querySelector('#ai-consent-confirm');
   const start = document.querySelector('#start-ai');
   confirm.addEventListener('change', () => { start.disabled = !confirm.checked; });
@@ -187,7 +187,7 @@ async function confirmTranscription(id, button) {
     start.disabled = true;
     start.innerHTML = '<i data-lucide="loader-circle"></i> Lendo a anotação...';
     start.classList.add('is-loading');
-    createIcons({ icons });
+    createIcons();
     try {
       const result = await transcribeHandwrittenNote(note.image);
       closeModal();
@@ -199,7 +199,7 @@ async function confirmTranscription(id, button) {
         <p class="note-helper">A foto original continua guardada no aparelho. Você pode tentar novamente depois de configurar o Firebase AI Logic.</p>
         <div class="modal-footer"><button class="btn btn-primary" id="close-ai-error">Entendi</button></div>`);
       document.querySelector('#close-ai-error').addEventListener('click', closeModal);
-      createIcons({ icons });
+      createIcons();
     }
   });
 }
@@ -238,7 +238,7 @@ async function showTranscriptionReview(note, result) {
       <button class="btn btn-ghost" id="cancel-review">Cancelar</button>
       <button class="btn btn-primary" id="save-ai-record"><i data-lucide="check"></i> Confirmar e salvar</button>
     </div>`);
-  createIcons({ icons });
+  createIcons();
 
   const debtToggle = document.querySelector('[name="debtMentioned"]');
   const phone = document.querySelector('#ai-client-phone');
@@ -349,7 +349,7 @@ function showNote(id, notes) {
     <div class="note-capture-preview"><img id="note-detail-image" alt="Foto da anotação do caderno" /></div>
     <p class="note-helper">${escapeHTML(note.caption || 'Aguardando transcrição')} · ${formatDate(note.capturedAt)}</p>`);
   document.querySelector('#note-detail-image').src = imageUrl;
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#modal-close')?.addEventListener('click', () => revokeNoteImageURL(imageUrl), { once: true });
   document.querySelector('#modal-backdrop')?.addEventListener('click', (event) => {
     if (event.target.id === 'modal-backdrop') revokeNoteImageURL(imageUrl);

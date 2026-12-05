@@ -18,27 +18,53 @@ alter table public.app_vaults
 alter table public.app_vaults
   drop constraint if exists app_vaults_format_check,
   add constraint app_vaults_format_check check (
-    (format is null and salt is not null and length(salt) between 20 and 64
-      and key_check is not null and jsonb_typeof(key_check) = 'object')
-    or
-    (format = 'frutuoso-envelope-v2'
+    coalesce(
+      (format is null and salt is not null and length(salt) between 20 and 64
+        and key_check is not null and jsonb_typeof(key_check) = 'object')
+      or
+      (format = 'frutuoso-envelope-v2'
+      and algorithm is not null
       and algorithm = 'AES-256-GCM'
+      and kdf is not null
       and kdf = 'PBKDF2-SHA-256'
+      and kdf_iterations is not null
       and kdf_iterations = 600000
+      and password_salt is not null
       and password_salt ~ '^[A-Za-z0-9+/]{22}==$'
+      and recovery_salt is not null
       and recovery_salt ~ '^[A-Za-z0-9+/]{22}==$'
-      and wrapped_by_password is not null and jsonb_typeof(wrapped_by_password) = 'object'
-      and wrapped_by_recovery is not null and jsonb_typeof(wrapped_by_recovery) = 'object'
-      and key_check_v2 is not null and jsonb_typeof(key_check_v2) = 'object'
-      and coalesce(wrapped_by_password->>'iv' ~ '^[A-Za-z0-9+/]{16}$', false)
-      and coalesce(wrapped_by_password->>'ciphertext' ~ '^[A-Za-z0-9+/]{64}$', false)
-      and coalesce(wrapped_by_recovery->>'iv' ~ '^[A-Za-z0-9+/]{16}$', false)
-      and coalesce(wrapped_by_recovery->>'ciphertext' ~ '^[A-Za-z0-9+/]{64}$', false)
-      and coalesce(key_check_v2->>'__frutuoso_crypto' = '2', false)
-      and coalesce(key_check_v2->>'format' = 'frutuoso-envelope-v2', false)
-      and coalesce(key_check_v2->>'iv' ~ '^[A-Za-z0-9+/]{16}$', false)
-      and coalesce(key_check_v2->>'ciphertext' ~ '^[A-Za-z0-9+/]{47}=$', false)
-      and revision > 0)
+      and wrapped_by_password is not null
+      and coalesce(case when jsonb_typeof(wrapped_by_password) = 'object' then
+        wrapped_by_password - array['iv', 'ciphertext'] = '{}'::jsonb
+        and jsonb_typeof(wrapped_by_password->'iv') = 'string'
+        and wrapped_by_password->>'iv' ~ '^[A-Za-z0-9+/]{16}$'
+        and jsonb_typeof(wrapped_by_password->'ciphertext') = 'string'
+        and wrapped_by_password->>'ciphertext' ~ '^[A-Za-z0-9+/]{64}$'
+      else false end, false)
+      and wrapped_by_recovery is not null
+      and coalesce(case when jsonb_typeof(wrapped_by_recovery) = 'object' then
+        wrapped_by_recovery - array['iv', 'ciphertext'] = '{}'::jsonb
+        and jsonb_typeof(wrapped_by_recovery->'iv') = 'string'
+        and wrapped_by_recovery->>'iv' ~ '^[A-Za-z0-9+/]{16}$'
+        and jsonb_typeof(wrapped_by_recovery->'ciphertext') = 'string'
+        and wrapped_by_recovery->>'ciphertext' ~ '^[A-Za-z0-9+/]{64}$'
+      else false end, false)
+      and key_check_v2 is not null
+      and coalesce(case when jsonb_typeof(key_check_v2) = 'object' then
+        key_check_v2 - array['__frutuoso_crypto', 'format', 'iv', 'ciphertext'] = '{}'::jsonb
+        and jsonb_typeof(key_check_v2->'__frutuoso_crypto') = 'number'
+        and key_check_v2->'__frutuoso_crypto' = '2'::jsonb
+        and jsonb_typeof(key_check_v2->'format') = 'string'
+        and key_check_v2->>'format' = 'frutuoso-envelope-v2'
+        and jsonb_typeof(key_check_v2->'iv') = 'string'
+        and key_check_v2->>'iv' ~ '^[A-Za-z0-9+/]{16}$'
+        and jsonb_typeof(key_check_v2->'ciphertext') = 'string'
+        and key_check_v2->>'ciphertext' ~ '^[A-Za-z0-9+/]{47}=$'
+      else false end, false)
+      and revision is not null
+      and revision > 0),
+      false
+    )
   );
 
 alter table public.app_vaults

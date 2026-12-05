@@ -59,9 +59,25 @@ test('opens an envelope vault with the password and with the independent recover
   assert.match(created.vault.keyCheck.ciphertext, /^[A-Za-z0-9+/]{47}=$/);
   const byPassword = await openEnvelopeVault(userId, created.vault, 'senha-forte-autenticacao-123', 'password');
   const byRecovery = await openEnvelopeVault(userId, created.vault, created.recoverySecret, 'recovery');
+  const recordEnvelope = await encryptPayload({ id: 'record-1' }, byPassword, userId, 'clients', 'record-1');
 
   assert.equal(typeof created.recoverySecret, 'string');
   assert.equal(created.recoverySecret.length > 40, true);
+  assert.deepEqual(Object.keys(created.vault.wrappedByPassword).sort(), ['ciphertext', 'iv']);
+  assert.deepEqual(Object.keys(created.vault.wrappedByRecovery).sort(), ['ciphertext', 'iv']);
+  assert.match(created.vault.wrappedByRecovery.iv, /^[A-Za-z0-9+/]{16}$/);
+  assert.match(created.vault.wrappedByRecovery.ciphertext, /^[A-Za-z0-9+/]{64}$/);
+  assert.deepEqual(Object.keys(created.vault.keyCheck).sort(), [
+    '__frutuoso_crypto', 'ciphertext', 'format', 'iv',
+  ]);
+  assert.equal(created.vault.keyCheck.__frutuoso_crypto, 2);
+  assert.equal(created.vault.keyCheck.format, 'frutuoso-envelope-v2');
+  assert.deepEqual(Object.keys(recordEnvelope).sort(), [
+    '__frutuoso_crypto', 'ciphertext', 'format', 'iv',
+  ]);
+  assert.equal(recordEnvelope.__frutuoso_crypto, 2);
+  assert.match(recordEnvelope.iv, /^[A-Za-z0-9+/]{16}$/);
+  assert.match(recordEnvelope.ciphertext, /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/);
   const record = { name: 'Cliente protegido', value: 99.9 };
   const ciphertext = await encryptPayload(record, byPassword, userId, 'clients', 'cliente-1');
   assert.deepEqual(await decryptPayload(ciphertext, byRecovery, userId, 'clients', 'cliente-1'), record);

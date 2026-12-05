@@ -23,7 +23,7 @@ export async function renderReminders(container) {
           ${client?.phone ? `<button class="btn btn-ghost reminder-whatsapp" data-sale-id="${escapeHTML(sale.id)}"><i data-lucide="message-circle"></i> Cobrar</button>` : ''}
         </div>
       </div>`;
-    }).join('') : '<div class="empty-state"><i data-lucide="bell-check"></i><div>Nenhum lembrete pendente</div></div>'}</section>`;
+    }).join('') : '<div class="empty-state"><i data-lucide="bell"></i><div>Nenhum lembrete pendente</div></div>'}</section>`;
 
   container.querySelectorAll('.reminder-set').forEach((button) => {
     button.addEventListener('click', () => {

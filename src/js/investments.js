@@ -1,6 +1,6 @@
 import { database } from './database.js';
 import { closeModal, openModal } from './modal.js';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 import { escapeHTML, formatDate, formatMoney, todayISO } from './utils.js';
 import { toast } from './toast.js';
 
@@ -77,7 +77,7 @@ export async function renderInvestments(container) {
   container.querySelectorAll('[data-delete-investment]').forEach((button) => {
     button.addEventListener('click', () => deleteContribution(button.dataset.deleteInvestment, container));
   });
-  createIcons({ icons });
+  createIcons();
   await renderProjectionChart(container, invested, monthlyContribution, annualRate, years);
 }
 
@@ -131,7 +131,7 @@ function showContributionForm(container) {
         <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Salvar aporte</button>
       </div>
     </form>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#cancel-investment').addEventListener('click', closeModal);
   document.querySelector('#investment-contribution-form').addEventListener('submit', async (event) => {
     event.preventDefault();

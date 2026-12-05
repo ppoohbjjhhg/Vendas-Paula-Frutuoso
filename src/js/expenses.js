@@ -1,6 +1,6 @@
 import { database } from './database.js';
 import { closeModal, openModal } from './modal.js';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 import { escapeHTML, formatDate, formatMoney, todayISO } from './utils.js';
 import { toast } from './toast.js';
 
@@ -13,6 +13,11 @@ export async function renderExpenses(container, sheetId = '', action = '') {
     return;
   }
   const sheets = await database.getAll('expense_sheets');
+  if (sheetId === 'new') {
+    if (sheets.length) showExpenseForm(null, null, container, sheets);
+    else await renderSheetList(container, sheets);
+    return;
+  }
   if (sheetId) {
     const sheet = sheets.find((item) => item.id === sheetId);
     if (!sheet) {
@@ -20,7 +25,7 @@ export async function renderExpenses(container, sheetId = '', action = '') {
         <div class="page-heading"><div><h1>Planilha não encontrada</h1><p>Ela pode ter sido excluída ou não estar sincronizada.</p></div></div>
         <button class="btn btn-secondary" data-expense-back><i data-lucide="arrow-left"></i> Voltar às planilhas</button>`;
       container.querySelector('[data-expense-back]').addEventListener('click', () => { location.hash = '/expenses'; });
-      createIcons({ icons });
+      createIcons();
       return;
     }
     renderSheet(container, sheet);
@@ -138,7 +143,7 @@ async function renderSheetList(container, sheets) {
     updateSelection();
   });
   await updateExpenseOverview(container, orderedSheets, selectedSheetIds, cashTotal, totalInvested);
-  createIcons({ icons });
+  createIcons();
 }
 
 async function updateExpenseOverview(container, sheets, selectedIds, cashTotal, totalInvested) {
@@ -196,7 +201,7 @@ function showCashEntryForm(container) {
         <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Salvar entrada</button>
       </div>
     </form>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#cancel-cash-entry').addEventListener('click', closeModal);
   document.querySelector('#cash-entry-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -291,7 +296,7 @@ function renderSheet(container, sheet) {
     button.addEventListener('click', () => deleteExpense(sheet, button.dataset.deleteExpense, container));
   });
   container.querySelector('#delete-expense-sheet').addEventListener('click', () => deleteSheet(sheet));
-  createIcons({ icons });
+  createIcons();
 }
 
 function showCreateSheet(sheets) {
@@ -306,7 +311,7 @@ function showCreateSheet(sheets) {
         <button class="btn btn-primary" type="submit"><i data-lucide="plus"></i> Criar planilha</button>
       </div>
     </form>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#cancel-expense-sheet').addEventListener('click', closeModal);
   document.querySelector('#expense-sheet-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -329,12 +334,17 @@ function showCreateSheet(sheets) {
   });
 }
 
-function showExpenseForm(sheet, entry = null, container) {
+function showExpenseForm(sheet, entry = null, container, availableSheets = []) {
+  if (!sheet && !availableSheets.length) {
+    toast('Crie uma planilha antes de adicionar um gasto.');
+    return;
+  }
   const existingCategories = entry?.category && !categories.includes(entry.category) ? [entry.category] : [];
   const options = [...new Set([...categories, ...existingCategories])];
   openModal(entry ? 'Editar gasto' : 'Adicionar gasto', `
     <form id="expense-entry-form">
       <div class="form-grid">
+        ${availableSheets.length ? `<div class="field full"><label for="expense-sheet-select">Planilha</label><select class="select" id="expense-sheet-select" name="sheetId" required>${availableSheets.map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name || 'Planilha de gastos')}</option>`).join('')}</select></div>` : ''}
         <div class="field"><label for="expense-date">Data</label><input class="input" id="expense-date" name="date" type="date" value="${escapeHTML(entry?.date || todayISO())}" required /></div>
         <div class="field"><label for="expense-amount">Valor (R$)</label><input class="input" id="expense-amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" value="${entry ? escapeHTML(entry.amount) : ''}" placeholder="0,00" required /></div>
         <div class="field full"><label for="expense-description">Descrição</label><input class="input" id="expense-description" name="description" maxlength="100" value="${escapeHTML(entry?.description || '')}" placeholder="Ex.: compras da semana" required /></div>
@@ -347,7 +357,7 @@ function showExpenseForm(sheet, entry = null, container) {
         <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> ${entry ? 'Salvar alteração' : 'Adicionar gasto'}</button>
       </div>
     </form>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#cancel-expense-entry').addEventListener('click', closeModal);
   document.querySelector('#expense-entry-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -367,7 +377,9 @@ function showExpenseForm(sheet, entry = null, container) {
     }
     button.disabled = true;
     try {
-      const current = await database.get('expense_sheets', sheet.id);
+      const targetSheet = sheet || availableSheets.find((item) => item.id === fields.sheetId);
+      if (!targetSheet) throw new Error('Selecione uma planilha disponível.');
+      const current = await database.get('expense_sheets', targetSheet.id);
       if (!current) throw new Error('Esta planilha não está mais disponível.');
       const updatedEntries = Array.isArray(current.entries) ? [...current.entries] : [];
       const updatedEntry = {
@@ -381,6 +393,12 @@ function showExpenseForm(sheet, entry = null, container) {
       if (index < 0) updatedEntries.push(updatedEntry);
       else updatedEntries[index] = updatedEntry;
       await database.put('expense_sheets', { ...current, entries: updatedEntries });
+      if (!sheet) {
+        closeModal();
+        toast('Gasto adicionado');
+        location.hash = `/expenses/${encodeURIComponent(targetSheet.id)}`;
+        return;
+      }
     } catch (error) {
       button.disabled = false;
       toast(`Não foi possível salvar o gasto: ${error.message}`);
@@ -501,7 +519,7 @@ async function renderServiceRecords(container, filter = 'all') {
   container.querySelectorAll('[data-delete-service]').forEach((button) => {
     button.addEventListener('click', () => deleteServiceRecord(button.dataset.deleteService, container, filter));
   });
-  createIcons({ icons });
+  createIcons();
 }
 
 function showServiceForm(record, container) {
@@ -519,7 +537,7 @@ function showServiceForm(record, container) {
         <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> ${record ? 'Salvar alteração' : 'Registrar serviço'}</button>
       </div>
     </form>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#cancel-service-record').addEventListener('click', closeModal);
   document.querySelector('#service-record-form').addEventListener('submit', async (event) => {
     event.preventDefault();

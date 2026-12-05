@@ -1,5 +1,5 @@
 import { openModal, closeModal } from './modal.js';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 
 const guideSections = [
   {
@@ -77,7 +77,7 @@ export function openGuide() {
     </div>
     <div class="guide-notice"><i data-lucide="info"></i><span>Os dados são mantidos neste aparelho e sincronizados com Supabase quando configurado.</span></div>
     <div class="modal-footer"><button class="btn btn-primary" id="close-guide">Entendi</button></div>`);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#close-guide').addEventListener('click', closeModal);
   document.querySelectorAll('[data-guide-route]').forEach((button) => button.addEventListener('click', () => {
     closeModal();

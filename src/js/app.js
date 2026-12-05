@@ -3,7 +3,7 @@ import '../css/layout.css';
 import '../css/components.css';
 import '../css/responsive.css';
 import '../css/themes.css';
-import { createIcons, icons } from 'lucide';
+import { createIcons } from './icons.js';
 
 import {
   login,
@@ -28,7 +28,8 @@ import { renderSales } from './sales.js';
 import { renderFinance } from './finance.js';
 import { renderReminders } from './reminders.js';
 import { renderReports } from './reports.js';
-import { renderSettings, applyTheme, themeOptions } from './settings.js';
+import { renderSettings } from './settings.js';
+import { applyTheme, getSavedThemePreference, themeOptions } from './theme.js';
 import { renderExpenses } from './expenses.js';
 import { renderInvestments } from './investments.js';
 import { startNotificationMonitor } from './notifications.js';
@@ -50,7 +51,15 @@ import {
 
 const app = document.querySelector('#app');
 let lifecycleGeneration = 0;
-applyTheme('classic', false);
+let activeRouter = null;
+
+function resetNavigation() {
+  activeRouter?.destroy();
+  activeRouter = null;
+  app.onclick = null;
+}
+
+applyTheme(getSavedThemePreference(), false);
 window.addEventListener('pf-supabase-sync-error', (event) => {
   toast(`Falha na sincronização com Supabase. Os dados continuam neste aparelho. ${event.detail.message}`);
 });
@@ -111,6 +120,7 @@ inactivityTimer = setInterval(async () => {
   window.dispatchEvent(new Event('pf-vault-lock'));
   cancelPendingSync();
   clearVaultKey();
+  resetNavigation();
   closeModal();
   app.innerHTML = '';
   await boot();
@@ -126,6 +136,7 @@ if (supabaseConfigured) {
         window.dispatchEvent(new Event('pf-vault-lock'));
         cancelPendingSync();
         clearVaultKey();
+        resetNavigation();
         closeModal();
         app.replaceChildren();
         void renderHome();
@@ -193,9 +204,10 @@ async function boot() {
 }
 
 async function renderHome() {
-  applyTheme('classic', false);
+  resetNavigation();
+  applyTheme(getSavedThemePreference(), false);
   app.innerHTML = landingTemplate();
-  createIcons({ icons });
+  createIcons();
   app.querySelectorAll('[data-auth-mode]').forEach((button) => {
     button.addEventListener('click', () => renderLogin(button.dataset.authMode));
   });
@@ -210,11 +222,12 @@ async function renderHome() {
 }
 
 async function renderLogin(mode = 'login', notice = '', email = '') {
-  applyTheme('classic', false);
+  resetNavigation();
+  applyTheme(getSavedThemePreference(), false);
   app.innerHTML = mode === 'reset'
     ? authenticationResetRequestTemplate(notice, email)
     : loginTemplate(mode, supabaseConfigured, notice, email);
-  createIcons({ icons });
+  createIcons();
   document.querySelector('#back-to-home')?.addEventListener('click', mode === 'unlock' ? handleLogout : renderHome);
   if (!supabaseConfigured) return;
 
@@ -277,11 +290,13 @@ function authenticationResetRequestTemplate(notice, email) {
 }
 
 function renderAuthenticationPasswordUpdate() {
+  resetNavigation();
   app.innerHTML = `<main class="login-page"><section class="login-card login-glass">
     <div class="login-brand"><img class="profile-photo" src="/icons/novalogoazul.png" alt="" /><div><strong>FRUTUOSO</strong><small>GESTÃO FINANCEIRA</small></div></div>
     <div class="login-intro"><span class="login-kicker">REDEFINIÇÃO</span><h1>Nova senha da conta</h1><p>Isso altera somente sua senha de autenticação. O cofre e sua senha criptográfica não serão modificados.</p></div>
     <form id="auth-password-update"><div class="field"><label for="new-auth-password">Nova senha de autenticação</label><input id="new-auth-password" name="password" class="input" type="password" minlength="12" autocomplete="new-password" required /></div><div class="field"><label for="confirm-auth-password">Confirme a senha</label><input id="confirm-auth-password" name="confirm" class="input" type="password" minlength="12" autocomplete="new-password" required /></div><p class="login-error" id="auth-password-error" role="alert"></p><button class="btn btn-primary" type="submit">Atualizar senha da conta</button></form>
   </section></main>`;
+  createIcons();
   document.querySelector('#auth-password-update').addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -300,6 +315,7 @@ function renderAuthenticationPasswordUpdate() {
 }
 
 async function renderMfaChallenge(email = '') {
+  resetNavigation();
   const { totp = [] } = await listMfaFactors();
   const factor = totp.find((item) => item.status === 'verified');
   if (!factor) {
@@ -312,6 +328,7 @@ async function renderMfaChallenge(email = '') {
     <form id="mfa-form"><div class="field"><label for="totp-code">Código TOTP</label><input class="input" id="totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required /></div>
     <p class="login-error" id="mfa-error" role="alert"></p><button class="btn btn-primary" type="submit">Verificar código</button></form>
   </section></main>`;
+  createIcons();
   document.querySelector('#mfa-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const code = String(new FormData(event.currentTarget).get('code') || '');
@@ -327,6 +344,7 @@ async function renderMfaChallenge(email = '') {
 }
 
 function renderVaultStage(mode, email = '', notice = '') {
+  resetNavigation();
   const headings = {
     create: ['CRIAR COFRE', 'Defina a senha criptográfica', 'Esta senha é exclusiva do cofre e nunca é enviada ao servidor.'],
     unlock: ['COFRE BLOQUEADO', 'Desbloqueie seus dados', 'Use a senha criptográfica, que é diferente da senha da conta.'],
@@ -349,6 +367,7 @@ function renderVaultStage(mode, email = '', notice = '') {
     ${mode === 'recover' ? '<button class="auth-mode-toggle" id="back-to-vault-unlock" type="button">Voltar ao desbloqueio</button>' : ''}
     <p class="login-security">Perder todos os segredos criptográficos pode tornar seus dados irrecuperáveis.</p>
   </section></main>`;
+  createIcons();
   document.querySelector('#vault-signout').addEventListener('click', handleLogout);
   document.querySelector('#open-vault-recovery')?.addEventListener('click', () => renderVaultStage('recover', email));
   document.querySelector('#back-to-vault-unlock')?.addEventListener('click', () => renderVaultStage('unlock', email));
@@ -395,6 +414,7 @@ async function showRecoverySecret(secret, email) {
 }
 
 function renderLocalMigration(count, email = '') {
+  resetNavigation();
   app.innerHTML = `<main class="login-page"><section class="login-card login-glass">
     <button class="login-back" type="button" id="migration-signout">Sair da conta</button>
     <div class="login-brand"><img class="profile-photo" src="/icons/novalogoazul.png" alt="" /><div><strong>FRUTUOSO</strong><small>GESTÃO FINANCEIRA</small></div></div>
@@ -403,6 +423,7 @@ function renderLocalMigration(count, email = '') {
     <button class="btn btn-primary" id="migrate-owned-records" type="button">Criptografar e validar registros</button>
     <p id="migration-error" class="login-error" role="alert"></p>
   </section></main>`;
+  createIcons();
   document.querySelector('#migration-signout').addEventListener('click', handleLogout);
   document.querySelector('#migrate-owned-records').addEventListener('click', async (event) => {
     event.currentTarget.disabled = true;
@@ -417,22 +438,35 @@ function renderLocalMigration(count, email = '') {
 }
 
 async function renderApp() {
+  resetNavigation();
   const profile = await database.get('profiles', 'profile');
+  applyTheme(profile?.themePreference || getSavedThemePreference(), false);
   window.dispatchEvent(new Event('pf-page-change'));
   app.innerHTML = shellTemplate('dashboard', profile);
   const page = document.querySelector('#page-content');
-  const router = new Router(async (path) => {
+  activeRouter = new Router(async (path) => {
+    if (!supabaseConfigured || !(await isAuthenticated()) || !(await isCurrentVaultUnlocked())) {
+      resetNavigation();
+      clearVaultKey();
+      await renderHome();
+      return;
+    }
     window.dispatchEvent(new Event('pf-page-change'));
     const route = path.replace(/^\/|\/$/g,'') || 'dashboard';
     const baseRoute = route.split('/')[0];
-    applyTheme(baseRoute === 'dashboard' ? 'classic' : getSavedTheme(), false);
+    applyTheme(getSavedThemePreference(), false);
     app.querySelectorAll('[data-action="cycle-theme"]').forEach((button) => { button.hidden = baseRoute === 'dashboard'; });
-    app.querySelectorAll('[data-route]').forEach((item) => item.classList.toggle('active', item.dataset.route === baseRoute));
+    app.querySelectorAll('[data-route]').forEach((item) => {
+      const current = item.dataset.route === baseRoute;
+      item.classList.toggle('active', current);
+      if (current) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
     app.querySelectorAll('.nav-section').forEach((section) => {
       if (section.querySelector(`[data-route="${CSS.escape(baseRoute)}"]`)) section.open = true;
     });
     const mobileMenuButton = app.querySelector('[data-action="toggle-mobile-menu"]');
-    mobileMenuButton?.classList.toggle('active', !['dashboard', 'sales', 'expenses', 'investments'].includes(baseRoute));
+    mobileMenuButton?.classList.toggle('active', !['dashboard', 'sales', 'finance', 'clients'].includes(baseRoute));
     document.querySelector('#topbar-title').textContent = titleFor(route);
     page.innerHTML = '<div class="empty-state">Carregando...</div>';
     switch (baseRoute) {
@@ -451,13 +485,13 @@ async function renderApp() {
       case 'settings': await renderSettings(page); break;
       default: await renderDashboard(page);
     }
-    createIcons({ icons });
+    createIcons();
   });
 
   app.onclick = (event) => {
     const route = event.target.closest('[data-route]')?.dataset.route;
     if (route) {
-      router.navigate(`/${route}`);
+      activeRouter?.navigate(`/${route}`);
       closeMobileMenu();
       app.querySelectorAll('.header-menu').forEach((menu) => { menu.open = false; });
       return;
@@ -487,8 +521,8 @@ async function renderApp() {
     }
     if (action === 'close-mobile-menu') closeMobileMenu();
   };
-  router.start();
-  createIcons({ icons });
+  activeRouter.start();
+  createIcons();
   startNotificationMonitor();
 }
 
@@ -513,6 +547,7 @@ async function handleLogout() {
   window.dispatchEvent(new Event('pf-vault-lock'));
   cancelPendingSync();
   clearVaultKey();
+  resetNavigation();
   closeModal();
   app.replaceChildren();
   await renderHome();
@@ -523,21 +558,58 @@ async function handleLogout() {
   }
 }
 
-function cycleTheme() {
+async function cycleTheme() {
   const themes=themeOptions.map(([key])=>key);
-  const current=getSavedTheme();
-  applyTheme(themes[(themes.indexOf(current)+1)%themes.length]);
+  const current=getSavedThemePreference();
+  const preference=themes[(themes.indexOf(current)+1)%themes.length];
+  applyTheme(preference);
+  try{
+    const profile=await database.get('profiles','profile');
+    await database.put('profiles',{...(profile||{}),id:'profile',themePreference:preference});
+  }catch(error){
+    toast(`O tema foi aplicado neste aparelho, mas não foi sincronizado com a conta: ${error.message}`);
+  }
 }
 
-function getSavedTheme() {
-  const theme=localStorage.getItem('pf-theme')||'classic';
-  if(themeOptions.some(([key])=>key===theme))return theme;
-  localStorage.setItem('pf-theme','classic');
-  return 'classic';
-}
-
-if ('serviceWorker' in navigator) {
+async function configureServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (import.meta.env?.DEV) {
+    try {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      let unregistered = false;
+      for (const registration of registrations) {
+        const urls = [
+          registration.active?.scriptURL,
+          registration.waiting?.scriptURL,
+          registration.installing?.scriptURL,
+        ].filter(Boolean);
+        if (urls.some((url) => url.startsWith(window.location.origin) && url.endsWith('/service-worker.js'))) {
+          if (await registration.unregister()) unregistered = true;
+        }
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((key) => key.startsWith('frutuoso-')).map((key) => caches.delete(key)));
+      }
+      if (hadController && unregistered && !sessionStorage.getItem('pf-sw-dev-reloaded')) {
+        sessionStorage.setItem('pf-sw-dev-reloaded', '1');
+        window.location.reload();
+        return;
+      }
+      sessionStorage.removeItem('pf-sw-dev-reloaded');
+    } catch {
+      // Ignora falhas de limpeza do Service Worker em ambiente sem suporte completo.
+    }
+    return;
+  }
   window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
 }
 
-boot();
+configureServiceWorker();
+boot().catch(async (error) => {
+  console.error('Falha ao inicializar o aplicativo.', error);
+  clearVaultKey();
+  resetNavigation();
+  await renderHome();
+});

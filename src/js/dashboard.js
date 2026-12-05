@@ -1,80 +1,138 @@
 import { database } from './database.js';
 import { formatMoney, formatDate, greeting, todayISO, escapeHTML } from './utils.js';
-import { openModal } from './modal.js';
 import { clientForm } from './clients.js';
 import { saleForm } from './sales.js';
 import { paymentForm } from './finance.js';
+import { getDashboardPeriodRange, outstandingSalesCents, sumInCents, toCents } from './dashboard-metrics.js';
+import { applyFinancialVisibility } from './financial-visibility.js';
+import { createIcons } from './icons.js';
+
+const periodLabels = {
+  today: 'hoje',
+  week: 'nesta semana',
+  month: 'neste mês',
+};
 
 export async function renderDashboard(container) {
   const [clients, sales, payments, activities, profile] = await Promise.all([
-    database.getAll('clients'), database.getAll('sales'), database.getAll('payments'), database.getAll('activities'), database.get('profiles', 'profile')
+    database.getAll('clients'),
+    database.getAll('sales'),
+    database.getAll('payments'),
+    database.getAll('activities'),
+    database.get('profiles', 'profile'),
   ]);
-  const currentMonth = todayISO().slice(0, 7);
-  const monthSales = sales.filter((sale) => (sale.date || '').startsWith(currentMonth));
-  const monthPayments = payments.filter((payment) => (payment.date || '').startsWith(currentMonth));
-  const billed = monthSales.reduce((sum, sale) => sum + Number(sale.total || 0), 0);
-  const received = monthPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-  const pending = sales.reduce((sum, sale) => sum + Math.max(0, Number(sale.total || 0) - Number(sale.paid || 0)), 0);
-  const overdue = sales.filter((sale) => sale.status !== 'paid' && sale.dueDate && sale.dueDate < todayISO()).length;
-  const recent = activities.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 6);
-  const upcoming = sales.filter((sale) => sale.status !== 'paid' && sale.dueDate && sale.dueDate >= todayISO())
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5);
+  const today = todayISO();
+  const pendingCents = outstandingSalesCents(sales);
+  const unpaidSales = sales.filter((sale) =>
+    sale.status !== 'paid' && sale.status !== 'cancelled' && sale.dueDate
+  );
+  const overdueSales = unpaidSales.filter((sale) => sale.dueDate < today);
+  const upcoming = unpaidSales
+    .filter((sale) => sale.dueDate >= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const trackedSales = [...overdueSales, ...upcoming]
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 5);
+  const recent = [...activities]
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, 6);
 
   container.innerHTML = `
-    <div class="page-heading"><div><h1>${greeting()}${profile?.name ? `, ${escapeHTML(profile.name)}` : ''}!</h1><p>Acompanhe seu negócio em um só lugar.</p></div></div>
-    <details class="card quick-actions">
-      <summary><i data-lucide="zap"></i><span>Ações rápidas</span><small>Toque para abrir</small><i class="quick-actions-chevron" data-lucide="chevron-down"></i></summary>
-      <section class="shortcuts">
-        <button class="shortcut" data-action="new-client"><span class="shortcut-icon"><i data-lucide="user-plus"></i></span><span>Novo cliente</span></button>
-        <button class="shortcut" data-action="new-sale"><span class="shortcut-icon"><i data-lucide="shopping-bag"></i></span><span>Nova venda</span></button>
-        <button class="shortcut" data-action="payment"><span class="shortcut-icon"><i data-lucide="circle-dollar-sign"></i></span><span>Registrar pagamento</span></button>
-        <button class="shortcut" data-route="expenses/services/new"><span class="shortcut-icon"><i data-lucide="scissors"></i></span><span>Novo serviço</span></button>
-        <button class="shortcut" data-route="expenses"><span class="shortcut-icon"><i data-lucide="receipt-text"></i></span><span>Planilha de gastos</span></button>
-      </section>
-    </details>
-    <section class="metrics-grid">
-      ${metric('badge-dollar-sign','Vendido no mês',formatMoney(billed))}
-      ${metric('hand-coins','Recebido no mês',formatMoney(received))}
-      ${metric('clock-3','Total pendente',formatMoney(pending))}
-      ${metric('users','Clientes',clients.length)}
-      ${metric('triangle-alert','Pagamentos atrasados',overdue)}
-    </section>
-    <section class="dashboard-grid">
-      <div class="card panel">
-        <div class="panel-header"><h2>Resumo financeiro</h2><small class="metric-label">Mês atual</small></div>
-        ${[
-          ['Faturamento', formatMoney(billed)],
-          ['Recebimentos', formatMoney(received)],
-          ['Valores em aberto', formatMoney(pending)],
-        ].map(([label, value]) => `<div class="list-row"><div class="list-main"><strong>${label}</strong></div><strong>${value}</strong></div>`).join('')}
-        <div style="height:220px;margin-top:18px"><canvas id="finance-chart"></canvas></div>
+    <div class="page-heading">
+      <div><h1>${greeting()}${profile?.name ? `, ${escapeHTML(profile.name)}` : ''}!</h1><p>O que está acontecendo com seu dinheiro?</p></div>
+      <time class="dashboard-heading-meta" datetime="${today}">${formatDate(today, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Recife' })}</time>
+    </div>
+    <section class="card panel dashboard-summary" aria-labelledby="dashboard-summary-heading">
+      <div class="dashboard-period-heading">
+        <div class="dashboard-summary-heading">
+          <div><h2 id="dashboard-summary-heading">Resumo financeiro</h2><small class="metric-label" data-period-label>Movimentações ${periodLabels.month}</small></div>
+          <button class="icon-button financial-visibility-toggle" type="button" aria-label="Valores financeiros visíveis" aria-pressed="false" aria-controls="dashboard-metrics"><i data-lucide="eye" aria-hidden="true"></i></button>
+        </div>
+        <div class="period-switch" role="group" aria-label="Período do resumo financeiro">
+          ${[['today', 'Hoje'], ['week', 'Semana'], ['month', 'Mês']].map(([key, label]) => `<button type="button" data-period="${key}" aria-pressed="${key === 'month'}">${label}</button>`).join('')}
+        </div>
       </div>
-      <div class="card panel">
-        <div class="panel-header"><h2>Próximos vencimentos</h2></div>
-        ${upcoming.length ? upcoming.map((sale) => {
-          const client = clients.find((item) => item.id === sale.clientId);
-          return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(client?.name || 'Cliente')}</strong><small>Vence em ${formatDate(sale.dueDate)}</small></div><strong>${formatMoney(sale.total - sale.paid)}</strong></div>`;
-        }).join('') : '<div class="empty-state"><i data-lucide="calendar-check"></i><div>Nenhum vencimento próximo</div></div>'}
+      <div class="metrics-grid" id="dashboard-metrics">
+        ${metric('badge-dollar-sign', 'Vendido', 'period-sales')}
+        ${metric('hand-coins', 'Recebido', 'period-received')}
+        ${metric('clock-3', 'A receber', 'pending')}
+        ${metric('triangle-alert', 'Cobranças atrasadas', 'overdue')}
       </div>
     </section>
-    <section class="card panel" style="margin-top:18px">
-      <div class="panel-header"><h2>Atividades recentes</h2></div>
-      ${recent.length ? recent.map((activity) => `<div class="list-row"><div class="list-main"><strong>${escapeHTML(activity.title || '')}</strong><small>${escapeHTML(activity.detail || '')}</small></div><small>${formatDate(activity.createdAt)}</small></div>`).join('') : '<div class="empty-state"><i data-lucide="sparkles"></i><div>As novas movimentações aparecerão aqui</div></div>'}
+    <section class="card panel dashboard-actions" aria-labelledby="dashboard-actions-heading">
+      <div class="panel-header"><h2 id="dashboard-actions-heading">Ações rápidas</h2></div>
+      <div class="shortcuts">
+        <button class="shortcut" data-action="new-sale" type="button"><span class="shortcut-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></span><span>Nova venda</span></button>
+        <button class="shortcut" data-action="new-client" type="button"><span class="shortcut-icon"><i data-lucide="user-plus" aria-hidden="true"></i></span><span>Novo cliente</span></button>
+        <button class="shortcut" data-action="new-expense" type="button"><span class="shortcut-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><span>Novo gasto</span></button>
+        <button class="shortcut" data-action="payment" type="button"><span class="shortcut-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>Registrar recebimento</span></button>
+      </div>
+    </section>
+    <section class="card panel" style="margin-top:18px" aria-labelledby="dashboard-due-heading">
+      <div class="panel-header"><h2 id="dashboard-due-heading">Cobranças para acompanhar</h2><button class="btn btn-ghost dashboard-view-all" data-route="finance" type="button">Ver todas</button></div>
+      ${trackedSales.length ? trackedSales.map((sale) => {
+        const client = clients.find((item) => item.id === sale.clientId);
+        const balance = Math.max(0, toCents(sale.total) - toCents(sale.paid)) / 100;
+        const overdue = sale.dueDate < today;
+        return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(client?.name || 'Cliente')}</strong><small class="${overdue ? 'dashboard-overdue' : ''}">${overdue ? 'Atrasada desde' : 'Vence'} ${formatDate(sale.dueDate)}</small></div><strong data-financial-value>${formatMoney(balance)}</strong></div>`;
+      }).join('') : '<div class="empty-state"><i data-lucide="calendar-check"></i><div>Nenhuma cobrança próxima</div></div>'}
+    </section>
+    <section class="card panel" style="margin-top:18px" aria-labelledby="dashboard-activity-heading">
+      <div class="panel-header"><h2 id="dashboard-activity-heading">Atividade recente</h2></div>
+      ${recent.length ? recent.map((activity) => {
+        const detail = String(activity.detail || '');
+        const containsAmount = /R\$\s*[\d.]+,\d{2}/.test(detail);
+        const detailValue = containsAmount ? `<small data-financial-value>${escapeHTML(detail)}</small>` : `<small>${escapeHTML(detail)}</small>`;
+        return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(activity.title || '')}</strong>${detailValue}</div><small>${formatDate(activity.createdAt)}</small></div>`;
+      }).join('') : '<div class="empty-state"><i data-lucide="sparkles"></i><div>As novas movimentações aparecerão aqui</div></div>'}
     </section>`;
 
   container.querySelector('[data-action="new-client"]')?.addEventListener('click', () => clientForm());
   container.querySelector('[data-action="new-sale"]')?.addEventListener('click', () => saleForm());
+  container.querySelector('[data-action="new-expense"]')?.addEventListener('click', () => { location.hash = '/expenses/new'; });
   container.querySelector('[data-action="payment"]')?.addEventListener('click', () => paymentForm());
 
-  const { Chart } = await import('chart.js/auto');
-  const canvas = container.querySelector('#finance-chart');
-  if (canvas) new Chart(canvas, {
-    type: 'bar',
-    data: { labels: ['Faturamento', 'Recebido', 'Pendente'], datasets: [{ data: [billed, received, pending], backgroundColor: ['#CAD9FF', '#3677F5', '#8FB0FF'], borderRadius: 8 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (v) => `R$ ${v}` } } } }
+  let valuesVisible = true;
+  const financialValues = new Map(
+    [...container.querySelectorAll('[data-financial-value]')].map((element) => [element, element.textContent])
+  );
+  const updateFinancialValues = () => applyFinancialVisibility(financialValues, valuesVisible);
+  const setFinancialMetric = (key, value) => {
+    const element = container.querySelector(`[data-metric="${key}"]`);
+    financialValues.set(element, value);
+    updateFinancialValues();
+  };
+  const visibilityButton = container.querySelector('.financial-visibility-toggle');
+  visibilityButton.addEventListener('click', () => {
+    valuesVisible = !valuesVisible;
+    visibilityButton.setAttribute('aria-pressed', String(!valuesVisible));
+    visibilityButton.setAttribute('aria-label', valuesVisible ? 'Valores financeiros visíveis' : 'Valores financeiros ocultos');
+    visibilityButton.querySelector('[data-lucide]').setAttribute('data-lucide', valuesVisible ? 'eye' : 'eye-off');
+    createIcons();
+    updateFinancialValues();
   });
+
+  const updatePeriod = (period) => {
+    const { start, end } = getDashboardPeriodRange(period, today);
+    const inRange = (value) => value >= start && value <= end;
+    const periodSales = sales.filter((sale) => inRange(sale.date || ''));
+    const periodPayments = payments.filter((payment) => inRange(payment.date || ''));
+    container.querySelector('[data-period-label]').textContent = `Movimentações ${periodLabels[period]}`;
+    setFinancialMetric('period-sales', formatMoney(sumInCents(periodSales, (sale) => sale.total) / 100));
+    setFinancialMetric('period-received', formatMoney(sumInCents(periodPayments) / 100));
+    setFinancialMetric('pending', formatMoney(pendingCents / 100));
+    container.querySelector('[data-metric="overdue"]').textContent = String(overdueSales.length);
+    container.querySelectorAll('[data-period]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.period === period));
+    });
+  };
+
+  container.querySelectorAll('[data-period]').forEach((button) => {
+    button.addEventListener('click', () => updatePeriod(button.dataset.period));
+  });
+  updatePeriod('month');
 }
 
-function metric(icon, label, value) {
-  return `<article class="card metric"><div class="metric-top"><div class="metric-label">${label}</div><div class="metric-icon"><i data-lucide="${icon}"></i></div></div><div class="metric-value">${value}</div></article>`;
+function metric(icon, label, key) {
+  return `<article class="card metric"><div class="metric-top"><div class="metric-label">${label}</div><div class="metric-icon"><i data-lucide="${icon}" aria-hidden="true"></i></div></div><div class="metric-value" data-metric="${key}" aria-live="polite"></div></article>`;
 }

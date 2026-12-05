@@ -1,7 +1,8 @@
-const CACHE = 'frutuoso-static-v10';
+const CACHE = 'frutuoso-static-v12';
 const ASSETS = [
   '/',
   '/manifest.json',
+  '/theme-bootstrap.js',
   '/icons/novalogoazul.png',
   '/images/frutuoso-login-background.jpg',
 ];
@@ -37,7 +38,11 @@ self.addEventListener('fetch', (event) => {
         event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
       }
       return response;
-    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match('/')))
+    }).catch(() => caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      if (event.request.mode === 'navigate' || requestUrl.pathname === '/') return caches.match('/');
+      return Response.error();
+    }))
   );
 });
 

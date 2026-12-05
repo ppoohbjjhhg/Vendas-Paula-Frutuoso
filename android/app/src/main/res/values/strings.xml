@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Frutuoso</string>
+    <string name="title_activity_main">Frutuoso</string>
+    <string name="package_name">com.frutuoso.app</string>
+    <string name="custom_url_scheme">com.frutuoso.app</string>
+</resources>

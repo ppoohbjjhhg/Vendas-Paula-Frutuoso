@@ -1,4 +1,5 @@
 import { escapeHTML } from './utils.js';
+import { createIcons } from './icons.js';
 
 export function openModal(title, body, footer = '') {
   closeModal();
@@ -9,6 +10,7 @@ export function openModal(title, body, footer = '') {
         <div class="modal-body">${body}${footer ? `<div class="modal-footer">${footer}</div>` : ''}</div>
       </section>
     </div>`);
+  createIcons();
   document.querySelector('#modal-close')?.addEventListener('click', closeModal);
   document.querySelector('#modal-backdrop')?.addEventListener('click', (event) => {
     if (event.target.id === 'modal-backdrop') closeModal();

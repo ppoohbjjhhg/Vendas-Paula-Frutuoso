@@ -90,6 +90,14 @@ function addDays(dateISO, days) {
 }
 
 async function showNotification(title, options) {
-  const registration = await navigator.serviceWorker.ready;
-  await registration.showNotification(title, options);
+  const registration = await navigator.serviceWorker?.getRegistration?.();
+  if (registration?.showNotification) {
+    await registration.showNotification(title, options);
+    return;
+  }
+  new Notification(title, {
+    body: options.body,
+    icon: options.icon,
+    tag: options.tag,
+  });
 }

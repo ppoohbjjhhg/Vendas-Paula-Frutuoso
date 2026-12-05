@@ -92,7 +92,7 @@ async function currentUser() {
 
 async function localOwnerId(storeName) {
   if (!CLOUD_STORES.includes(storeName)) return null;
-  if (!supabaseConfigured) return 'local';
+  if (!supabaseConfigured) throw new Error('Conecte o Supabase para acessar estes dados com segurança.');
   const user = await currentUser();
   if (!user) throw new Error('Entre na sua conta para acessar estes dados.');
   return user.id;
@@ -148,6 +148,29 @@ async function syncQueueEntry(storeName, recordId, value, ownerId, deleted = fal
     deleted,
     updatedAt: value?.updatedAt || new Date().toISOString(),
   };
+}
+
+async function persistRpcPayload(operation, candidate) {
+  let stablePayload;
+  await runTransaction(['sync_queue'], (tx, abort) => {
+    const store = tx.objectStore('sync_queue');
+    const request = store.get(operation.id);
+    request.onsuccess = () => {
+      const current = request.result;
+      if (!current || current.ownerId !== operation.ownerId
+        || current.operationId !== operation.operationId) {
+        abort(new Error('A operação da fila mudou antes do envio ao servidor.'));
+        return;
+      }
+      stablePayload = current.rpcPayload || candidate;
+      if (!current.rpcPayload) {
+        current.rpcPayload = stablePayload;
+        store.put(current);
+      }
+    };
+  });
+  operation.rpcPayload = stablePayload;
+  return stablePayload;
 }
 
 function statusStorageKey(ownerId = '') {
@@ -306,13 +329,14 @@ async function applyCloudOperation(userId, operation, value, deleted = false) {
     }
   }
 
-  const encryptedPayload = await encryptPayload(
+  const candidatePayload = operation.rpcPayload || await encryptPayload(
     payload,
     key,
     userId,
     operation.storeName,
     operation.recordId
   );
+  const encryptedPayload = await persistRpcPayload(operation, candidatePayload);
   const rpc = supabase.rpc('apply_app_record_operation', {
     p_owner_id: userId,
     p_store_name: operation.storeName,
@@ -989,6 +1013,7 @@ export const database = {
       queued.operationId = crypto.randomUUID();
       queued.expectedRevision = Number(details.remote?.revision) || 0;
       queued.revision = queued.expectedRevision;
+      delete queued.rpcPayload;
       await runTransaction(['sync_queue', 'sync_conflicts', conflict.storeName], (tx) => {
         tx.objectStore('sync_queue').put(queued);
         tx.objectStore('sync_conflicts').delete(conflict.id);

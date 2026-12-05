@@ -28,7 +28,8 @@ function isActive(active, route) {
 }
 
 function navItem([route, icon, label], active) {
-  return `<button class="nav-item ${isActive(active, route) ? 'active' : ''}" data-route="${route}"><i data-lucide="${icon}"></i><span>${label}</span></button>`;
+  const current = isActive(active, route);
+  return `<button class="nav-item ${current ? 'active' : ''}" data-route="${route}" ${current ? 'aria-current="page"' : ''}><i data-lucide="${icon}"></i><span>${label}</span></button>`;
 }
 
 function sectionMenu(active) {
@@ -72,8 +73,8 @@ export function shellTemplate(active, profile = {}) {
   const quickRoutes = [
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],
-    ['expenses', 'receipt-text', 'Gastos'],
-    ['investments', 'chart-no-axes-column-increasing', 'Investimentos'],
+    ['finance', 'wallet-cards', 'Financeiro'],
+    ['clients', 'users', 'Clientes'],
   ];
   return `
     <div class="app-shell">
