@@ -1,4 +1,4 @@
-import { escapeHTML } from '../js/utils.js';
+import { escapeHTML, safeImageSource } from '../js/utils.js';
 
 const sections = [
   {
@@ -58,7 +58,7 @@ function headerMenu() {
 
 export function updateShellProfile(root, profile = {}) {
   const name = profile?.name?.trim() || 'Frutuoso Gestão Financeira';
-  const avatar = profile?.avatarDataUrl || '/icons/novalogoazul.png';
+  const avatar = safeImageSource(profile?.avatarDataUrl);
   root.querySelectorAll('[data-profile-avatar]').forEach((image) => {
     image.src = avatar;
     image.alt = profile?.name ? `Foto de ${name}` : 'Frutuoso Gestão Financeira';
@@ -68,7 +68,7 @@ export function updateShellProfile(root, profile = {}) {
 
 export function shellTemplate(active, profile = {}) {
   const name = escapeHTML(profile?.name?.trim() || 'Frutuoso Gestão Financeira');
-  const avatar = escapeHTML(profile?.avatarDataUrl || '/icons/novalogoazul.png');
+  const avatar = escapeHTML(safeImageSource(profile?.avatarDataUrl));
   const quickRoutes = [
     ['dashboard', 'house', 'Início'],
     ['sales', 'shopping-bag', 'Vendas'],

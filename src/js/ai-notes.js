@@ -88,14 +88,28 @@ function isISODate(value) {
 }
 
 async function prepareImage(file) {
-  if (file.size <= 4 * 1024 * 1024 && file.type === 'image/jpeg') return file;
-  const bitmap = await createImageBitmap(file);
+  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+  if (!(file instanceof Blob) || !allowedTypes.has(file.type) || file.size === 0 || file.size > 20 * 1024 * 1024) {
+    throw new Error('Use uma imagem JPEG, PNG, WebP ou AVIF de até 20 MB.');
+  }
+  let bitmap;
   try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('O conteúdo do arquivo não corresponde a uma imagem válida.');
+  }
+  try {
+    if (bitmap.width < 1 || bitmap.height < 1 || bitmap.width > 12000 || bitmap.height > 12000
+      || bitmap.width * bitmap.height > 40000000) {
+      throw new Error('A resolução da imagem excede o limite seguro de processamento.');
+    }
     const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Não foi possível preparar a imagem.');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) => {
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível preparar a imagem.')), 'image/jpeg', 0.82);
     });

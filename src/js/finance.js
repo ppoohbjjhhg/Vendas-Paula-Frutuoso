@@ -18,7 +18,7 @@ export async function renderFinance(container) {
       ${pending.length ? pending.map((sale)=>{
         const client=clients.find((x)=>x.id===sale.clientId);
         const isLate=sale.dueDate && sale.dueDate<todayISO();
-        return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(client?.name||'Cliente')}</strong><small>Vence ${formatDate(sale.dueDate)} ${isLate?'• em atraso':''}</small></div><div style="display:flex;align-items:center;gap:10px"><strong class="${isLate?'amount-negative':''}">${formatMoney(sale.balance)}</strong><button class="btn btn-secondary pay-one" data-sale="${sale.id}">Receber</button></div></div>`;
+        return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(client?.name||'Cliente')}</strong><small>Vence ${formatDate(sale.dueDate)} ${isLate?'• em atraso':''}</small></div><div style="display:flex;align-items:center;gap:10px"><strong class="${isLate?'amount-negative':''}">${formatMoney(sale.balance)}</strong><button class="btn btn-secondary pay-one" data-sale="${escapeHTML(sale.id)}">Receber</button></div></div>`;
       }).join('') : '<div class="empty-state"><i data-lucide="circle-check"></i><div>Nenhuma pendência</div></div>'}
     </section>`;
   container.querySelector('#add-payment').addEventListener('click',()=>paymentForm());
@@ -32,8 +32,8 @@ export async function paymentForm(preselectedSaleId) {
   const pending = sales.filter((sale)=>sale.status!=='paid');
   openModal('Registrar pagamento',`
     <form id="payment-form" class="form-grid">
-      <div class="field full"><label>Cliente *</label><select class="select" name="clientId" required><option value="">Selecione</option>${clients.map((c)=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('')}</select></div>
-      <div class="field full"><label>Venda pendente</label><select class="select" name="saleId"><option value="">Pagamento geral</option>${pending.map((sale)=>`<option value="${sale.id}" ${sale.id===preselectedSaleId?'selected':''}>${formatMoney(sale.total)} — ${formatDate(sale.date)}</option>`).join('')}</select></div>
+      <div class="field full"><label>Cliente *</label><select class="select" name="clientId" required><option value="">Selecione</option>${clients.map((c)=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('')}</select></div>
+      <div class="field full"><label>Venda pendente</label><select class="select" name="saleId"><option value="">Pagamento geral</option>${pending.map((sale)=>`<option value="${escapeHTML(sale.id)}" ${sale.id===preselectedSaleId?'selected':''}>${formatMoney(sale.total)} — ${formatDate(sale.date)}</option>`).join('')}</select></div>
       <div class="field"><label>Valor *</label><input class="input" name="amount" inputmode="decimal" required></div>
       <div class="field"><label>Data</label><input class="input" type="date" name="date" value="${todayISO()}"></div>
       <div class="field full"><label>Observações</label><textarea class="textarea" name="notes"></textarea></div>

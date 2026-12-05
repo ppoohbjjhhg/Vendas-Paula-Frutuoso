@@ -5,7 +5,26 @@ import { toast } from './toast.js';
 import { createIcons, icons } from 'lucide';
 import { transcribeHandwrittenNote } from './ai-notes.js';
 
-let noteImageUrls = [];
+const noteImageUrls = new Set();
+
+function createNoteImageURL(blob) {
+  const url = URL.createObjectURL(blob);
+  noteImageUrls.add(url);
+  return url;
+}
+
+function revokeNoteImageURL(url) {
+  URL.revokeObjectURL(url);
+  noteImageUrls.delete(url);
+}
+
+export function clearNoteImageUrls() {
+  for (const url of noteImageUrls) URL.revokeObjectURL(url);
+  noteImageUrls.clear();
+}
+
+window.addEventListener('pf-page-change', clearNoteImageUrls);
+window.addEventListener('pf-vault-lock', clearNoteImageUrls);
 
 export function captureNote() {
   const input = document.createElement('input');
@@ -32,7 +51,7 @@ export function captureNote() {
 }
 
 function showCapturePreview(image) {
-  const imageUrl = URL.createObjectURL(image);
+  const imageUrl = createNoteImageURL(image);
   openModal('Registrar anotação', `
     <div class="note-capture-preview">
       <img id="note-preview-image" alt="Foto da anotação no caderno" />
@@ -48,12 +67,12 @@ function showCapturePreview(image) {
   preview.src = imageUrl;
   createIcons({ icons });
   const cancel = () => {
-    URL.revokeObjectURL(imageUrl);
+    revokeNoteImageURL(imageUrl);
     closeModal();
   };
-  document.querySelector('#modal-close')?.addEventListener('click', () => URL.revokeObjectURL(imageUrl), { once: true });
+  document.querySelector('#modal-close')?.addEventListener('click', () => revokeNoteImageURL(imageUrl), { once: true });
   document.querySelector('#modal-backdrop')?.addEventListener('click', (event) => {
-    if (event.target.id === 'modal-backdrop') URL.revokeObjectURL(imageUrl);
+    if (event.target.id === 'modal-backdrop') revokeNoteImageURL(imageUrl);
   }, { once: true });
   document.querySelector('#cancel-note')?.addEventListener('click', cancel);
   const saveButtons = [...document.querySelectorAll('#save-note, #save-and-read-note')];
@@ -85,7 +104,7 @@ function showCapturePreview(image) {
     } catch (activityError) {
       toast(`A foto foi guardada, mas não foi possível registrar a atividade: ${activityError.message}`);
     }
-    URL.revokeObjectURL(imageUrl);
+    revokeNoteImageURL(imageUrl);
     closeModal();
     toast('Anotação guardada neste dispositivo');
     if (location.hash === '#/notes') {
@@ -99,8 +118,7 @@ function showCapturePreview(image) {
 }
 
 export async function renderNotes(container) {
-  noteImageUrls.forEach((url) => URL.revokeObjectURL(url));
-  noteImageUrls = [];
+  clearNoteImageUrls();
   const notes = (await database.getAll('notes')).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
   container.innerHTML = `
     <div class="page-heading">
@@ -108,23 +126,22 @@ export async function renderNotes(container) {
       <button class="btn btn-primary" data-action="capture-note"><i data-lucide="camera"></i> Fotografar anotação</button>
     </div>
     ${notes.length ? `<section class="notes-grid">${notes.map((note) => `
-      <article class="card note-card" data-note-id="${note.id}">
-        <button class="note-image-button" data-view-note="${note.id}" aria-label="Abrir foto da anotação">
-          <img data-note-image="${note.id}" alt="Foto da anotação" />
+      <article class="card note-card" data-note-id="${escapeHTML(note.id)}">
+        <button class="note-image-button" data-view-note="${escapeHTML(note.id)}" aria-label="Abrir foto da anotação">
+          <img data-note-image="${escapeHTML(note.id)}" alt="Foto da anotação" />
         </button>
         <div class="note-card-body">
           <div class="note-card-meta"><span class="badge ${note.status === 'reviewed' ? 'badge-success' : 'badge-warning'}">${note.status === 'reviewed' ? 'Transcrita e revisada' : 'Aguardando transcrição'}</span><time>${formatDate(note.capturedAt)}</time></div>
           <p>${escapeHTML(note.caption || 'Foto do caderno')}</p>
-          ${note.status !== 'reviewed' ? `<button class="btn btn-secondary note-transcribe" data-transcribe-note="${note.id}"><i data-lucide="scan-text"></i> Ler com IA</button>` : ''}
-          <button class="btn btn-ghost note-delete" data-delete-note="${note.id}"><i data-lucide="trash-2"></i> Excluir foto</button>
+          ${note.status !== 'reviewed' ? `<button class="btn btn-secondary note-transcribe" data-transcribe-note="${escapeHTML(note.id)}"><i data-lucide="scan-text"></i> Ler com IA</button>` : ''}
+          <button class="btn btn-ghost note-delete" data-delete-note="${escapeHTML(note.id)}"><i data-lucide="trash-2"></i> Excluir foto</button>
         </div>
       </article>`).join('')}</section>` : `
       <section class="card panel"><div class="empty-state"><i data-lucide="notebook-pen"></i><div>Nenhuma anotação fotografada</div><small>Use “Fotografar anotação” para guardar uma foto do caderno.</small></div></section>`}`;
 
   for (const note of notes) {
     if (!note.image) continue;
-    const url = URL.createObjectURL(note.image);
-    noteImageUrls.push(url);
+    const url = createNoteImageURL(note.image);
     const image = container.querySelector(`[data-note-image="${CSS.escape(note.id)}"]`);
     if (image) image.src = url;
   }
@@ -204,7 +221,7 @@ async function showTranscriptionReview(note, result) {
       <div class="field full"><label for="ai-client-address">Endereço</label><input class="input" id="ai-client-address" name="address" value="${escapeHTML(result.address)}" /></div>
       <div class="field"><label for="ai-client-district">Bairro</label><input class="input" id="ai-client-district" name="district" value="${escapeHTML(result.district)}" /></div>
       <div class="field"><label for="ai-client-city">Cidade</label><input class="input" id="ai-client-city" name="city" value="${escapeHTML(result.city)}" /></div>
-      ${possibleDuplicate ? `<div class="field full"><label for="ai-existing-client">Vincular cliente existente (opcional)</label><select class="select" id="ai-existing-client" name="existingClientId"><option value="">Criar novo cadastro</option>${clients.map((client) => `<option value="${client.id}" ${client.id === possibleDuplicate.id ? 'selected' : ''}>${escapeHTML(client.name)}${client.phone ? ` · ${escapeHTML(client.phone)}` : ''}</option>`).join('')}</select></div>` : ''}
+      ${possibleDuplicate ? `<div class="field full"><label for="ai-existing-client">Vincular cliente existente (opcional)</label><select class="select" id="ai-existing-client" name="existingClientId"><option value="">Criar novo cadastro</option>${clients.map((client) => `<option value="${escapeHTML(client.id)}" ${client.id === possibleDuplicate.id ? 'selected' : ''}>${escapeHTML(client.name)}${client.phone ? ` · ${escapeHTML(client.phone)}` : ''}</option>`).join('')}</select></div>` : ''}
       <div class="ai-debt-section full">
         <label class="ai-debt-toggle"><input type="checkbox" name="debtMentioned" ${result.debtMentioned ? 'checked' : ''} /><span>Esta anotação registra uma dívida</span></label>
         <div id="ai-debt-fields" class="${result.debtMentioned ? '' : 'hidden'}">
@@ -327,14 +344,14 @@ function normalizeName(name) {
 function showNote(id, notes) {
   const note = notes.find((item) => item.id === id);
   if (!note?.image) return;
-  const imageUrl = URL.createObjectURL(note.image);
+  const imageUrl = createNoteImageURL(note.image);
   openModal('Foto da anotação', `
     <div class="note-capture-preview"><img id="note-detail-image" alt="Foto da anotação do caderno" /></div>
     <p class="note-helper">${escapeHTML(note.caption || 'Aguardando transcrição')} · ${formatDate(note.capturedAt)}</p>`);
   document.querySelector('#note-detail-image').src = imageUrl;
   createIcons({ icons });
-  document.querySelector('#modal-close')?.addEventListener('click', () => URL.revokeObjectURL(imageUrl), { once: true });
+  document.querySelector('#modal-close')?.addEventListener('click', () => revokeNoteImageURL(imageUrl), { once: true });
   document.querySelector('#modal-backdrop')?.addEventListener('click', (event) => {
-    if (event.target.id === 'modal-backdrop') URL.revokeObjectURL(imageUrl);
+    if (event.target.id === 'modal-backdrop') revokeNoteImageURL(imageUrl);
   }, { once: true });
 }

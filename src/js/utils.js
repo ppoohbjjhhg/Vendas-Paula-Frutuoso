@@ -33,3 +33,20 @@ export function greeting() {
 export function escapeHTML(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
 }
+
+export function safeImageSource(value, fallback = '/icons/novalogoazul.png') {
+  if (typeof value !== 'string' || value.length > 2_000_000) return fallback;
+  if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) return value;
+  if (value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'blob:' && url.origin === globalThis.location?.origin) return value;
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+export function isValidRecordId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9:_-]{0,199}$/.test(value);
+}

@@ -53,13 +53,13 @@ export async function renderDashboard(container) {
         <div class="panel-header"><h2>Próximos vencimentos</h2></div>
         ${upcoming.length ? upcoming.map((sale) => {
           const client = clients.find((item) => item.id === sale.clientId);
-          return `<div class="list-row"><div class="list-main"><strong>${client?.name || 'Cliente'}</strong><small>Vence em ${formatDate(sale.dueDate)}</small></div><strong>${formatMoney(sale.total - sale.paid)}</strong></div>`;
+          return `<div class="list-row"><div class="list-main"><strong>${escapeHTML(client?.name || 'Cliente')}</strong><small>Vence em ${formatDate(sale.dueDate)}</small></div><strong>${formatMoney(sale.total - sale.paid)}</strong></div>`;
         }).join('') : '<div class="empty-state"><i data-lucide="calendar-check"></i><div>Nenhum vencimento próximo</div></div>'}
       </div>
     </section>
     <section class="card panel" style="margin-top:18px">
       <div class="panel-header"><h2>Atividades recentes</h2></div>
-      ${recent.length ? recent.map((activity) => `<div class="list-row"><div class="list-main"><strong>${activity.title}</strong><small>${activity.detail || ''}</small></div><small>${formatDate(activity.createdAt)}</small></div>`).join('') : '<div class="empty-state"><i data-lucide="sparkles"></i><div>As novas movimentações aparecerão aqui</div></div>'}
+      ${recent.length ? recent.map((activity) => `<div class="list-row"><div class="list-main"><strong>${escapeHTML(activity.title || '')}</strong><small>${escapeHTML(activity.detail || '')}</small></div><small>${formatDate(activity.createdAt)}</small></div>`).join('') : '<div class="empty-state"><i data-lucide="sparkles"></i><div>As novas movimentações aparecerão aqui</div></div>'}
     </section>`;
 
   container.querySelector('[data-action="new-client"]')?.addEventListener('click', () => clientForm());

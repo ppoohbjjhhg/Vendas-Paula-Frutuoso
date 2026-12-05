@@ -5,18 +5,18 @@ Este guia cobre projetos novos e a produção existente do Frutuoso. A aplicaç�
 ## Arquitetura e limites
 
 - O Supabase Auth autentica cada conta. `public.app_records` continua separado por `owner_id` e suas políticas RLS devem limitar SELECT, INSERT e UPDATE a `auth.uid()`.
-- O navegador deriva uma chave AES-256-GCM usando PBKDF2-SHA-256 (310.000 iterações), um salt aleatório por conta e a senha da conta. A senha e a chave não são persistidas pelo app; a chave permanece somente em memória enquanto a sessão está desbloqueada.
-- Cada payload e imagem de anotação é criptografado no navegador antes de ser enviado. Os registros antigos em texto puro continuam legíveis pelo cliente e são regravados cifrados gradualmente quando cada proprietário sincroniza.
-- `app_vaults` guarda somente o salt e um verificador cifrado, sob RLS por proprietário. A migration não altera, apaga nem reescreve linhas de `app_records`.
+- O navegador usa DEK aleatoria de 256 bits protegida por duas KEKs: uma derivada da senha com PBKDF2-SHA-256 (600.000 iteracoes) e outra derivada de segredo de recuperacao independente com 256 bits de entropia. A senha da autenticacao nao precisa ser suficiente para recuperar os dados quando o segredo de recuperacao esta guardado.
+- Cada payload e imagem de anotação é criptografado no navegador antes de ser enviado. A compatibilidade V1 é de leitura; dados locais legados exigem migração explícita e permanecem em quarentena quando não há proprietário comprovado.
+- `app_vaults` guarda salts, parâmetros e envelopes cifrados sob RLS por proprietário. A migration não apaga nem reescreve linhas de `app_records`.
 - `owner_id`, `store_name`, `record_id`, timestamps, estado de exclusão, caminhos/tamanhos de arquivos e metadados de autenticação não são criptografados. RLS continua necessária.
-- IndexedDB mantém os registros locais em formato legível para preservar o funcionamento offline. Proteja os dispositivos e use **Exportar dados** para backups.
-- A senha atual da conta é necessária para abrir os dados criptografados em outro aparelho. Alterar ou redefinir a senha sem a senha anterior pode impedir a recuperação dos registros já cifrados. Faça backup exportado antes de alterações de credenciais.
+- IndexedDB criptografa os registros em cofres locais por usuario. Protetores em memoria sao removidos em logout, troca de usuario e inatividade.
+- A senha de autenticação Supabase e a senha criptográfica do cofre são independentes. Redefinir a senha de autenticação não troca a chave de dados; a recuperação do cofre usa o segredo de recuperação. A exportação `.pfbackup` é criptografada, mas a interface de restauração ainda está pendente.
 - O modelo atual isola dados por usuário, não por organização/equipe. A migration não implementa cobrança, planos ou compartilhamento multiusuário.
 
 ## Projeto novo
 
 1. Crie o projeto Supabase e habilite e-mail/senha em **Authentication → Providers**. Configure as URLs de site e redirecionamento para desenvolvimento e produção.
-2. No **SQL Editor**, execute as migrations de `supabase/migrations` em ordem cronológica, incluindo `20261204000000_add_zero_knowledge_vault.sql`.
+2. Em homologação, revise e aplique as migrations de `supabase/migrations` em ordem cronológica. A aplicação não as executa automaticamente.
 3. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no ambiente de build. A chave `service_role` nunca deve ir para o navegador.
 4. Publique o app em HTTPS e teste login, criação de conta, sincronização, novo login e dados em mais de um aparelho.
 
@@ -28,16 +28,18 @@ Procedimento manual sugerido:
 
 1. Faça um backup do banco e uma exportação independente dos dados antes de qualquer implantação.
 2. No SQL Editor, confira somente leitura que `app_records` existe, RLS está habilitada, as policies de SELECT/INSERT/UPDATE comparam `owner_id` a `auth.uid()`, e o número de registros/proprietários esperado permanece igual.
-3. Revise o conteúdo de `supabase/migrations/20261204000000_add_zero_knowledge_vault.sql`. Essa migration cria apenas `app_vaults`, ativa RLS, concede acesso mínimo e cria policies de proprietário; ela não modifica `app_records`.
-4. Aplique manualmente **somente essa migration aditiva** depois da revisão e do backup. Não a aplicamos por esta alteração de código.
-5. Publique o cliente atualizado. Cada usuário precisa entrar e desbloquear com a senha atual; as linhas antigas serão cifradas gradualmente na sincronização. A contagem e os proprietários de registros não devem mudar.
-6. Valide login, leitura dos dados e sincronização com uma conta de teste antes da liberação geral. Mantenha o backup/exportação original até verificar os dados migrados.
+3. Revise as migrations existentes e as novas `20261205000000_harden_zero_knowledge_vault.sql` e `20261205010000_add_record_revision_sync.sql` em homologação. Elas alteram restrições/RLS e adicionam a RPC atômica; os testes locais são estáticos e não substituem validação PostgreSQL.
+4. Não aplicamos nenhuma migration remota nesta etapa. Não aplique em produção sem ensaio de restauração, revisão SQL/RLS e aprovação operacional.
+5. Valide em homologação login, MFA, criação/recuperação do cofre, sincronização com conflito e acesso com duas contas fictícias. Verifique que contagens, proprietários, IDs e valores financeiros permanecem corretos.
+6. Mantenha backups operacionais até confirmar a integridade. O backup `.pfbackup` exportado pelo app ainda não tem fluxo de restauração.
 
 Para registrar esse SQL no sistema de migrations em uma etapa futura, reconcilie primeiro o histórico com o schema real, usando um dump e revisão operacional. Não marque as migrations antigas como aplicadas sem verificar cada objeto e policy no projeto.
 
 ## RLS e grants esperados
 
-A migration nova cria `app_vaults.user_id` como chave estrangeira para `auth.users`, com remoção em cascata quando a conta é removida. As policies permitem SELECT e INSERT somente quando `user_id = auth.uid()` e o grant não concede UPDATE ou DELETE. `app_records` permanece sujeito às policies existentes; não remova nem amplie essas policies.
+A migration do cofre mantém isolamento por proprietário; a migration de hardening adiciona políticas de UPDATE e restrições condicionais por formato. A revisão/RPC usa controle de revisão e operação no servidor. Verifique os grants e policies no schema real antes da implantação.
+
+A exigência global de AAL2 fica desativada por padrão na tabela `app_auth_policy` para adesão gradual. Habilitá-la é configuração manual e deve ocorrer somente depois de cadastrar/testar TOTP para as contas afetadas; o cliente não deve ser implantado como se isso já estivesse ativo.
 
 As imagens novas são cifradas como blobs antes de serem enviadas ao bucket privado `note-images`. Mantenha suas policies de Storage restritas ao primeiro diretório correspondente ao ID autenticado. O bucket não deve ser tornado público.
 
@@ -49,3 +51,12 @@ npm run build
 ```
 
 Esses comandos validam a criptografia no cliente, a leitura transitória de payloads antigos, as condições principais da migration e o build. Eles não conectam nem fazem alterações no projeto Supabase.
+
+## Migrations adicionais desta auditoria
+
+Nao executadas e nao publicadas automaticamente:
+
+- `20261205000000_harden_zero_knowledge_vault.sql`: adiciona metadados de envelope, recuperacao e restrictions aditivas.
+- `20261205010000_add_record_revision_sync.sql`: adiciona revision e operation_id para concorrencia e idempotencia.
+
+Aplique somente em ambiente de teste depois de backup. Em producao, revise o SQL, aplique manualmente no SQL Editor e valide RLS antes de liberar o cliente.
