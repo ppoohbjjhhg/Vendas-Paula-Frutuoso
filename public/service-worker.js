@@ -4,7 +4,6 @@ const ASSETS = [
   '/manifest.json',
   '/theme-bootstrap.js',
   '/icons/novalogoazul.png',
-  '/images/frutuoso-login-background.jpg',
 ];
 
 self.addEventListener('install', (event) => {

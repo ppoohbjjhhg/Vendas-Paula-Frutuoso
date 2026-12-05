@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --white: #FFFFFF;
   --background: #F4F7FC;
   --surface: #FFFFFF;
@@ -9,11 +10,17 @@
   --success: #18864B;
   --warning: #9A5A00;
   --danger: #B42318;
-  --pink-light: #EAF1FF;
-  --pink-soft: #CAD9FF;
-  --pink-medium: #8FB0FF;
-  --pink-primary: #2869E9;
-  --pink-dark: #155EEF;
+  --info: #155EEF;
+  --brand-primary: #2869E9;
+  --brand-strong: #155EEF;
+  --brand-tint: #EAF1FF;
+  --brand-border: #8FB0FF;
+  --brand-soft: #CAD9FF;
+  --pink-light: var(--brand-tint);
+  --pink-soft: var(--brand-soft);
+  --pink-medium: var(--brand-border);
+  --pink-primary: var(--brand-primary);
+  --pink-dark: var(--brand-strong);
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --space-1: 4px;
@@ -22,9 +29,10 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --control-height: 44px;
   --transition-fast: 140ms ease;
   --shadow: 0 1px 3px rgba(16, 24, 40, .08);
@@ -33,27 +41,30 @@
   --glass-border: var(--border);
   --glass-highlight: transparent;
   --glass-shadow: var(--shadow);
-  --sidebar-width: 252px;
-  color-scheme: light;
+  --sidebar-width: 248px;
 }
 
 * { box-sizing: border-box; }
 html, body, #app { min-height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--background);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
   transition: background-color .18s ease, color .18s ease;
 }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--pink-primary) 52%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--brand-primary) 38%, transparent);
   outline-offset: 2px;
 }
-.material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.9; }
+.material-icon, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.8; }
 .hidden { display: none !important; }
 .field-optional { color: var(--text-secondary); font-size: 11px; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {

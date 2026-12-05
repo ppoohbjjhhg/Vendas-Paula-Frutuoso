@@ -26,8 +26,6 @@ export function landingTemplate() {
         </div>
 
         <div class="landing-preview-wrap" aria-label="Prévia ilustrativa do painel financeiro">
-          <div class="landing-orb landing-orb-one"></div>
-          <div class="landing-orb landing-orb-two"></div>
           <article class="landing-preview">
             <div class="preview-top">
               <div><span class="preview-caption">VISÃO GERAL</span><strong>Seu negócio em foco</strong></div>
@@ -52,7 +50,6 @@ export function landingTemplate() {
               <div class="preview-months" aria-hidden="true"><span>JAN</span><span>FEV</span><span>MAR</span><span>ABR</span><span>MAI</span><span>JUN</span><span>JUL</span></div>
             </div>
           </article>
-          <div class="preview-float"><span><i data-lucide="check"></i></span><div><strong>Mais organização</strong><small>Tudo em um só lugar</small></div></div>
         </div>
       </section>
 

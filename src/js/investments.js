@@ -208,13 +208,18 @@ async function renderProjectionChart(container, invested, monthly, rate, years) 
     contributionValues.push(invested + monthly * year * 12);
     projectedValues.push(projectInvestment(invested, monthly, rate, year * 12));
   }
+  const styles = getComputedStyle(document.body);
+  const brand = styles.getPropertyValue('--brand-strong').trim();
+  const muted = styles.getPropertyValue('--text-secondary').trim();
+  const border = styles.getPropertyValue('--border').trim();
+  const surface = styles.getPropertyValue('--brand-tint').trim();
   new Chart(canvas, {
     type: 'line',
     data: {
       labels,
       datasets: [
-        { label: 'Total aportado', data: contributionValues, borderColor: '#EBA7C0', backgroundColor: '#EBA7C0', borderWidth: 2, tension: 0.25 },
-        { label: 'Saldo projetado', data: projectedValues, borderColor: '#3677F5', backgroundColor: 'rgba(54,119,245,.15)', borderWidth: 3, pointRadius: 3, tension: 0.25, fill: true },
+        { label: 'Total aportado', data: contributionValues, borderColor: muted, backgroundColor: muted, borderWidth: 2, pointRadius: 2, tension: 0.25 },
+        { label: 'Saldo projetado', data: projectedValues, borderColor: brand, backgroundColor: surface, borderWidth: 2, pointRadius: 3, tension: 0.25, fill: true },
       ],
     },
     options: {
@@ -222,10 +227,10 @@ async function renderProjectionChart(container, invested, monthly, rate, years) 
       maintainAspectRatio: false,
       interaction: { intersect: false, mode: 'index' },
       plugins: {
-        legend: { position: 'bottom' },
+        legend: { position: 'bottom', labels: { color: muted, font: { size: 11 }, boxWidth: 10, boxHeight: 10, usePointStyle: true } },
         tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${formatMoney(context.raw)}` } },
       },
-      scales: { y: { beginAtZero: true, ticks: { callback: (value) => formatMoney(value) } } },
+      scales: { y: { beginAtZero: true, grid: { color: border }, border: { display: false }, ticks: { color: muted, callback: (value) => formatMoney(value) } }, x: { grid: { display: false }, border: { display: false }, ticks: { color: muted } } },
     },
   });
 }

@@ -144,7 +144,7 @@ export function loginTemplate(mode = 'login', configured = true, notice = '', em
   const unlocking = mode === 'unlock';
   return `
     <main class="login-page">
-      <section class="login-card login-glass">
+      <section class="login-card login-panel">
         <button class="login-back" id="back-to-home" type="button"><i data-lucide="${unlocking ? 'log-out' : 'arrow-left'}"></i><span>${unlocking ? 'Sair da conta' : 'Voltar ao início'}</span></button>
         <div class="login-brand">
           <img class="profile-photo" src="/icons/novalogoazul.png" alt="" />

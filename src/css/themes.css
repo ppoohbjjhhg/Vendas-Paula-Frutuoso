@@ -9,11 +9,17 @@
   --success: #75D5A1;
   --warning: #F1BD69;
   --danger: #FF8A80;
-  --pink-primary: #2869E9;
-  --pink-dark: #A9C3FF;
-  --pink-light: #202D47;
-  --pink-medium: #5F83C8;
-  --pink-soft: #273958;
+  --info: #A9C3FF;
+  --brand-primary: #2869E9;
+  --brand-strong: #A9C3FF;
+  --brand-tint: #202D47;
+  --brand-border: #5F83C8;
+  --brand-soft: #273958;
+  --pink-primary: var(--brand-primary);
+  --pink-dark: var(--brand-strong);
+  --pink-light: var(--brand-tint);
+  --pink-medium: var(--brand-border);
+  --pink-soft: var(--brand-soft);
   --shadow: 0 1px 3px rgba(0, 0, 0, .28);
   --glass-surface: var(--surface);
   --glass-surface-strong: var(--surface);
@@ -28,7 +34,7 @@
 }
 
 :root[data-effective-theme="dark"] .nav-item.active {
-  background: color-mix(in srgb, var(--pink-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--brand-primary) 18%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,11 +49,17 @@
     --success: #75D5A1;
     --warning: #F1BD69;
     --danger: #FF8A80;
-    --pink-primary: #2869E9;
-    --pink-dark: #A9C3FF;
-    --pink-light: #202D47;
-    --pink-medium: #5F83C8;
-    --pink-soft: #273958;
+    --info: #A9C3FF;
+    --brand-primary: #2869E9;
+    --brand-strong: #A9C3FF;
+    --brand-tint: #202D47;
+    --brand-border: #5F83C8;
+    --brand-soft: #273958;
+    --pink-primary: var(--brand-primary);
+    --pink-dark: var(--brand-strong);
+    --pink-light: var(--brand-tint);
+    --pink-medium: var(--brand-border);
+    --pink-soft: var(--brand-soft);
     --shadow: 0 1px 3px rgba(0, 0, 0, .28);
     --glass-surface: var(--surface);
     --glass-surface-strong: var(--surface);
